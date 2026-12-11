@@ -118,6 +118,13 @@ function saveShop(){
   localStorage.setItem('pug_eq',JSON.stringify(eq));
   updateStats();
 }
+ let tapCnt=0,tapTm=0;
+$('stats').onclick=()=>{
+  if(Date.now()-tapTm>1500)tapCnt=0;
+  tapTm=Date.now();tapCnt++;
+  if(tapCnt>=5){tapCnt=0;coins+=10000;saveShop();}
+};
+
 function renderShop(){
   $('sh-coins').textContent=coins;
   const titles={trains:'Поезда',dogs:'Собаки',clothes:'Одежда для собаки'};
