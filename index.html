@@ -167,7 +167,7 @@ $('btn-play').onclick=()=>init(0);
 $('board').onclick=()=>{
   if(station&&station.ppl>0&&passengers<4){
     const take=Math.min(4-passengers,station.ppl);
-    passengers+=take;station.ppl-=take;updateStats();
+    passengers+=take;station.ppl-=take;station.served=1;updateStats();
     $('board').style.display='none';
     $('info').textContent='Взяли пассажиров ('+passengers+'/4)! Разгоняйтесь до 2 000 000 км/с';
   }
@@ -177,7 +177,6 @@ $('btn-yes').onclick=()=>{if(askPl){pl=askPl;askPl=null;land='down';obs=[];$('as
 $('btn-no').onclick=()=>{if(askPl){askPl=null;$('ask-box').style.display='none';$('info').textContent='Облетайте метеориты ▲ ▼'}};
 $('up').onclick=()=>{if(land==='landed'){land='up';vy=0;obs=[];spawnCooldown=60;$('up').style.display=$('banner').style.display='none';$('info').textContent='Взлёт с планеты...'}};
 $('rst').onclick=$('win-rst').onclick=()=>init(1);
-
 function drawPerson(x,y,col,suit){
   ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(x-5,y-14,10,14,3);ctx.fill();
   ctx.fillStyle='#fed7aa';ctx.beginPath();ctx.arc(x,y-19,5,0,7);ctx.fill();
@@ -225,9 +224,18 @@ function drawTrain(x,y,a,space,wheels,sc){
 function loop(){
   if(hitT>0)hitT--;
   if(spawnCooldown>0)spawnCooldown--;
+  let tx=W*(W<700?.18:.28);const gy=H*.78,trOff=22*scMob;
+
   if(started&&mode==='ground'){
-    if(gas)spd=Math.min(MAX,spd+Math.max(5500,spd*.035));
-    if(brk)spd=Math.max(0,spd-Math.max(12000,spd*.08));
+    const autoStop=station&&!station.served&&station.ppl>0&&passengers<4&&rampX===null&&station.x>tx-15;
+    if(autoStop&&station.x<tx+320){
+      const dSt=station.x-tx;
+      if(dSt<=2){station.x=tx;spd=0}
+      else{spd=Math.max(2500,Math.min(spd,dSt*1400));spd=Math.max(0,spd-Math.max(18000,spd*.12))}
+    }else{
+      if(gas)spd=Math.min(MAX,spd+Math.max(5500,spd*.035));
+      if(brk)spd=Math.max(0,spd-Math.max(12000,spd*.08));
+    }
   }
   if(started&&mode==='ground'&&spd>=MAX&&rampX===null){$('ramp').style.display='inline-block';$('info').textContent='2 000 000 км/с! Установите трамплин'}
   if(dead)sf=Math.max(0,sf-.02);
@@ -235,20 +243,19 @@ function loop(){
 
   const shown=Math.floor(spd*sf);$('speed').textContent=shown.toLocaleString('ru-RU')+' км/с';
   const vel=shown===0?0:(4+Math.pow(shown/MAX,.45)*42);bg+=vel;
-  let tx=W*(W<700?.18:.28);const gy=H*.78,trOff=22*scMob;
   const bIdx=Math.min(biomes.length-1,Math.floor(groundDist/1800)),bm=biomes[bIdx];
 
   if(mode==='ground'){
     ty=gy-trOff;ang=0;alt=0;groundDist+=vel*.15;
     if(started&&!station&&groundDist>=nextStDist&&passengers<4&&rampX===null){
-      station={x:W+180,ppl:1+Math.floor(Math.random()*2),name:stNames[bIdx%stNames.length]};
+      station={x:W+220,ppl:1+Math.floor(Math.random()*2),name:stNames[bIdx%stNames.length],served:0};
       nextStDist=groundDist+2200;
     }
     if(station){
       station.x-=vel;
-      const near=Math.abs(station.x-tx)<115*scMob;
-      if(near&&spd>0&&spd<450000)$('info').textContent='Впереди '+station.name+'! Нажмите «Тормоз»';
-      if(near&&spd===0&&station.ppl>0){$('board').style.display='inline-block';$('info').textContent=station.name+' • Нажмите «Взять людей»'}
+      const near=Math.abs(station.x-tx)<95*scMob;
+      if(!station.served&&station.ppl>0&&station.x>tx&&station.x<tx+320&&spd>0)$('info').textContent='Торможение перед '+station.name+'...';
+      if(near&&spd===0&&station.ppl>0){$('board').style.display='inline-block';$('info').textContent=station.name+' • Нажмите «Взять людей» или «Газ»'}
       else $('board').style.display='none';
       if(station.x<-220){station=null;$('board').style.display='none'}
     }else if(started&&spd<MAX&&!brk&&!gas){
@@ -301,7 +308,6 @@ function loop(){
         }
       }
     }
-
     else if(land==='down'){
       const dy=(gy-trOff)-ty;ty+=dy*.055;ang=Math.max(0,Math.min(.2,dy*.002));
       if(Math.abs(dy)<1.5&&sf<=.02){
@@ -396,5 +402,3 @@ loop();
 </script>
 </body>
 </html>
-
-
