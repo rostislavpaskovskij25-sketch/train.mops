@@ -2,44 +2,45 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Поезд с мопсом: 2 000 000 км/с</title>
 <style>
-  *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif;user-select:none}
-  body{background:#03050a;color:#fff;overflow:hidden}
-  #hud{position:fixed;top:14px;left:18px;background:rgba(10,15,28,.85);border:1px solid #38bdf8;padding:10px 16px;border-radius:12px;z-index:5}
-  #speed{font-size:22px;font-weight:800;color:#38bdf8}
-  #hearts{font-size:18px;margin-top:4px;letter-spacing:2px}
-  #info{font-size:12px;color:#cbd5e1;margin-top:3px}
-  #prog-wrap{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(440px,50vw);background:rgba(10,15,28,.88);border:1px solid #38bdf8;padding:10px 16px 14px;border-radius:12px;display:none;z-index:5}
-  #prog-lbl{font-size:12px;color:#bae6fd;margin-bottom:8px;display:flex;justify-content:space-between;font-weight:700}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif;user-select:none;-webkit-touch-callout:none}
+  body{background:#03050a;color:#fff;overflow:hidden;touch-action:none}
+  #hud{position:fixed;top:10px;left:12px;background:rgba(10,15,28,.85);border:1px solid #38bdf8;padding:8px 14px;border-radius:12px;z-index:5}
+  #speed{font-size:clamp(16px,4vw,22px);font-weight:800;color:#38bdf8}
+  #hearts{font-size:clamp(14px,3.5vw,18px);margin-top:2px;letter-spacing:2px}
+  #info{font-size:clamp(11px,2.8vw,12px);color:#cbd5e1;margin-top:2px;max-width:42vw}
+  #prog-wrap{position:fixed;top:10px;right:12px;width:min(360px,46vw);background:rgba(10,15,28,.88);border:1px solid #38bdf8;padding:8px 12px 12px;border-radius:12px;display:none;z-index:5}
+  #prog-lbl{font-size:clamp(10px,2.6vw,12px);color:#bae6fd;margin-bottom:6px;display:flex;justify-content:space-between;font-weight:700;gap:6px}
   #bar{position:relative;height:8px;background:#1e293b;border-radius:4px}
   #fill{height:100%;width:0%;background:linear-gradient(90deg,#0284c7,#38bdf8);border-radius:4px}
   .mk{position:absolute;top:-5px;width:4px;height:18px;background:#fbbf24;border-radius:2px;transform:translateX(-50%)}
   .mk.done{background:#10b981}
   .mk.bh{background:#a855f7;width:6px}
-  #banner,#ask-box{position:fixed;top:18%;left:50%;transform:translateX(-50%);background:rgba(10,15,28,.94);border:1px solid #38bdf8;padding:18px 28px;border-radius:16px;text-align:center;display:none;z-index:6;box-shadow:0 10px 35px rgba(0,0,0,.7)}
-  #pl-t,#ask-t{font-size:22px;font-weight:800;color:#38bdf8;text-transform:uppercase}
-  #pl-d,#ask-d{font-size:14px;color:#e2e8f0;margin-top:6px}
+  #banner,#ask-box{position:fixed;top:22%;left:50%;transform:translateX(-50%);width:min(420px,88vw);background:rgba(10,15,28,.95);border:2px solid #38bdf8;padding:16px 22px;border-radius:16px;text-align:center;display:none;z-index:6;box-shadow:0 10px 35px rgba(0,0,0,.8)}
+  #pl-t,#ask-t{font-size:clamp(18px,4.5vw,22px);font-weight:800;color:#38bdf8;text-transform:uppercase}
+  #pl-d,#ask-d{font-size:clamp(12px,3.2vw,14px);color:#e2e8f0;margin-top:6px}
   #ask-btns{display:flex;gap:14px;justify-content:center;margin-top:14px}
   #btn-yes{background:linear-gradient(135deg,#10b981,#34d399);color:#022c22;padding:11px 28px}
   #btn-no{background:rgba(255,255,255,.15);color:#fff;padding:11px 28px}
   #win-screen{position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:24px;z-index:20}
-  #win-txt{font-size:clamp(36px,7vw,68px);font-weight:900;color:#fff;letter-spacing:3px;text-align:center}
-  #btns{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:12px;z-index:5}
-  button{border:none;border-radius:12px;padding:14px 24px;font-size:15px;font-weight:700;cursor:pointer;transition:transform .1s}
+  #win-txt{font-size:clamp(34px,8vw,68px);font-weight:900;color:#fff;letter-spacing:3px;text-align:center}
+  #btns{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:5}
+  button{border:none;border-radius:12px;padding:12px 18px;font-size:clamp(13px,3.4vw,15px);font-weight:700;cursor:pointer;transition:transform .1s}
   button:active{transform:scale(.95)}
   #gas{background:#0284c7;color:#fff}
   #ramp{background:#f59e0b;color:#000;display:none}
   #up{background:linear-gradient(135deg,#10b981,#34d399);color:#022c22;display:none}
   #rst,#win-rst{background:#334155;color:#fff}
-  #arrows{position:fixed;right:22px;top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:16px;z-index:5}
-  .arr{width:66px;height:66px;border-radius:16px;background:rgba(15,23,42,.88);border:2px solid #38bdf8;color:#38bdf8;font-size:26px;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+  #arrows{position:fixed;right:14px;bottom:18px;display:none;flex-direction:column;gap:12px;z-index:5}
+  .arr{width:62px;height:62px;border-radius:16px;background:rgba(15,23,42,.88);border:2px solid #38bdf8;color:#38bdf8;font-size:24px;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 4px 16px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
-<div id="hud"><div id="speed">0 км/с</div><div id="hearts">❤️❤️❤️</div><div id="info">Земля • Зажмите «Ускорение» или Пробел</div></div>
+<div id="hud"><div id="speed">0 км/с</div><div id="hearts">❤️❤️❤️</div><div id="info">Земля • Зажмите «Ускорение»</div></div>
 <div id="prog-wrap">
-  <div id="prog-lbl"><span id="dist-txt">0 / 500 св. лет</span><span id="next-txt">Цель: Марс-IV</span></div>
+  <div id="prog-lbl"><span id="dist-txt">0/500 св.л.</span><span id="next-txt">Марс-IV</span></div>
   <div id="bar"><div id="fill"></div></div>
 </div>
 <div id="banner"><div id="pl-t"></div><div id="pl-d"></div></div>
@@ -54,10 +55,10 @@
 <canvas id="c"></canvas>
 <script>
 const $=id=>document.getElementById(id),c=$('c'),ctx=c.getContext('2d');
-let W,H,spd=0,gas=0,mvUp=0,mvDn=0,mode='ground',rampX=null,ty=0,vy=0,ang=0,bg=0,land='none',pl=null,sf=1,alt=0,dist=0,hitT=0,hp=3,dead=0,obs=[];
+let W,H,scMob=1,spd=0,gas=0,mvUp=0,mvDn=0,mode='ground',rampX=null,ty=0,vy=0,ang=0,bg=0,land='none',pl=null,sf=1,alt=0,dist=0,hitT=0,hp=3,dead=0,obs=[];
 let bhMode=0,bhX=0,bhY=0,bhScale=1,bhRot=0,askPl=null;
 const MAX=2000000,MAX_DIST=500;
-const stars=Array.from({length:200},()=>({x:Math.random()*2500,y:Math.random()*1400,s:Math.random()*2.2+.4,a:Math.random()*.7+.3,col:['#fff','#bae6fd','#fde68a','#ddd6fe'][Math.floor(Math.random()*4)]}));
+const stars=Array.from({length:180},()=>({x:Math.random()*2500,y:Math.random()*1400,s:Math.random()*2.2+.4,a:Math.random()*.7+.3,col:['#fff','#bae6fd','#fde68a','#ddd6fe'][Math.floor(Math.random()*4)]}));
 const bgPl=[{x:320,y:160,r:46,c1:'#fb923c',c2:'#431407',ring:1,v:.08},{x:980,y:280,r:75,c1:'#818cf8',c2:'#1e1b4b',ring:0,v:.05},{x:1650,y:140,r:34,c1:'#34d399',c2:'#022c22',ring:0,v:.11}];
 const galaxies=[{x:650,y:190,rx:70,ry:24,rot:-.4,c:'rgba(168,85,247,.25)',v:.03},{x:1950,y:410,rx:90,ry:30,rot:.3,c:'rgba(56,189,248,.22)',v:.025}];
 const comets=Array.from({length:3},(_,i)=>({x:800+i*700,y:80+i*140,len:110+i*30,v:1.4+i*.3}));
@@ -80,7 +81,11 @@ function buildMarks(){
   document.querySelectorAll('.mk').forEach(e=>e.remove());
   planets.forEach(p=>{const m=document.createElement('div');m.className='mk'+(p.done?' done':'')+(p.bh?' bh':'');m.style.left=(p.at/MAX_DIST*100)+'%';$('bar').appendChild(m)});
 }
-function resize(){W=c.width=innerWidth;H=c.height=innerHeight}onresize=resize;resize();
+function resize(){
+  W=c.width=innerWidth;H=c.height=innerHeight;
+  scMob=W<650?Math.max(.55,W/760):1;
+}
+onresize=resize;resize();
 function bindHold(el,fn){el.onmousedown=el.ontouchstart=e=>{e.preventDefault();fn(1)};el.onmouseup=el.onmouseleave=el.ontouchend=()=>fn(0)}
 bindHold($('gas'),v=>gas=v);bindHold($('b-up'),v=>mvUp=v);bindHold($('b-dn'),v=>mvDn=v);
 onkeydown=e=>{if(e.code==='Space'||e.code==='ArrowRight')gas=1;if(e.code==='ArrowUp'||e.code==='KeyW')mvUp=1;if(e.code==='ArrowDown'||e.code==='KeyS')mvDn=1};
@@ -90,18 +95,17 @@ function init(){
   spd=0;gas=0;mvUp=0;mvDn=0;mode='ground';rampX=null;vy=0;ang=0;land='none';pl=null;sf=1;alt=0;dist=0;hitT=0;hp=3;dead=0;obs=[];
   bhMode=0;bhScale=1;bhRot=0;askPl=null;
   planets.forEach(p=>p.done=0);buildMarks();updateHearts();
-  ty=H*.78-22;$('gas').style.display='inline-block';$('ramp').style.display=$('up').style.display=$('arrows').style.display=$('banner').style.display=$('ask-box').style.display=$('prog-wrap').style.display=$('win-screen').style.display='none';
-  $('info').textContent='Земля • Зажмите «Ускорение» или Пробел';
+  ty=H*.78-22*scMob;$('gas').style.display='inline-block';$('ramp').style.display=$('up').style.display=$('arrows').style.display=$('banner').style.display=$('ask-box').style.display=$('prog-wrap').style.display=$('win-screen').style.display='none';
+  $('info').textContent='Земля • Зажмите «Ускорение»';
 }
 init();
 $('ramp').onclick=()=>{if(mode==='ground'&&spd>=MAX){rampX=W+140;$('ramp').style.display='none';$('info').textContent='Выход на трамплин...'}};
 $('btn-yes').onclick=()=>{if(askPl){pl=askPl;askPl=null;land='down';obs=[];$('ask-box').style.display=$('arrows').style.display='none';$('info').textContent='Посадка на '+pl.n+'...'}};
-$('btn-no').onclick=()=>{if(askPl){askPl=null;$('ask-box').style.display='none';$('info').textContent='Пролетаем мимо • Облетайте метеориты стрелками ▲ ▼'}};
-$('up').onclick=()=>{if(land==='landed'){land='up';vy=0;obs=[];$('up').style.display=$('banner').style.display='none';$('info').textContent='Взлёт с планеты обратно на трассу...'}};
+$('btn-no').onclick=()=>{if(askPl){askPl=null;$('ask-box').style.display='none';$('info').textContent='Облетайте метеориты ▲ ▼'}};
+$('up').onclick=()=>{if(land==='landed'){land='up';vy=0;obs=[];$('up').style.display=$('banner').style.display='none';$('info').textContent='Взлёт с планеты...'}};
 $('rst').onclick=$('win-rst').onclick=init;
-
 function drawBlackHole(x,y,rot){
-  ctx.save();ctx.translate(x,y);
+  ctx.save();ctx.translate(x,y);ctx.scale(scMob,scMob);
   const g=ctx.createRadialGradient(0,0,45,0,0,210);
   g.addColorStop(0,'rgba(168,85,247,.9)');g.addColorStop(.4,'rgba(249,115,22,.55)');g.addColorStop(.75,'rgba(56,189,248,.2)');g.addColorStop(1,'rgba(0,0,0,0)');
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,210,0,7);ctx.fill();
@@ -115,7 +119,8 @@ function drawBlackHole(x,y,rot){
 }
 
 function drawTrain(x,y,a,space,wheels,sc){
-  ctx.save();ctx.translate(x,y);ctx.rotate(a);if(sc!==1)ctx.scale(sc,sc);
+  const s=sc*scMob;
+  ctx.save();ctx.translate(x,y);ctx.rotate(a);if(s!==1)ctx.scale(s,s);
   if(hitT>0&&Math.floor(hitT/4)%2===0)ctx.globalAlpha=.45;
   if(spd>250000&&sf>.05){const al=Math.min(.55,spd/MAX*.55)*sf,g=ctx.createLinearGradient(-260,0,140,0);g.addColorStop(0,'rgba(56,189,248,0)');g.addColorStop(1,'rgba(125,211,252,'+al+')');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-260,-36);ctx.lineTo(140,-26);ctx.lineTo(140,20);ctx.lineTo(-260,28);ctx.fill()}
   const bgG=ctx.createLinearGradient(0,-30,0,14);bgG.addColorStop(0,'#fff');bgG.addColorStop(.6,'#e2e8f0');bgG.addColorStop(1,'#94a3b8');ctx.fillStyle=bgG;ctx.beginPath();ctx.moveTo(-120,12);ctx.lineTo(-120,-24);ctx.quadraticCurveTo(-120,-30,-105,-30);ctx.lineTo(80,-30);ctx.quadraticCurveTo(128,-30,142,8);ctx.quadraticCurveTo(144,12,132,12);ctx.fill();
@@ -131,7 +136,6 @@ function drawTrain(x,y,a,space,wheels,sc){
   ctx.restore();
 }
 
-
 function loop(){
   if(hitT>0)hitT--;
   if(gas&&mode==='ground')spd=Math.min(MAX,spd+Math.max(5500,spd*.035));
@@ -141,17 +145,17 @@ function loop(){
 
   const shown=Math.floor(spd*sf);$('speed').textContent=shown.toLocaleString('ru-RU')+' км/с';
   const vel=shown===0?0:(4+Math.pow(shown/MAX,.45)*42);bg+=vel;
-  let tx=W*.28;const gy=H*.78;
+  let tx=W*(W<650?.22:.28);const gy=H*.78,trOff=22*scMob;
 
   if(mode==='ground'){
-    ty=gy-22;ang=0;alt=0;
-    if(rampX!==null){rampX-=vel;if(rampX<=tx+95){mode='launch';vy=0;$('gas').style.display='none';$('info').textContent='Отрыв от трамплина! Набор высоты...'}}
+    ty=gy-trOff;ang=0;alt=0;
+    if(rampX!==null){rampX-=vel;if(rampX<=tx+95*scMob){mode='launch';vy=0;$('gas').style.display='none';$('info').textContent='Отрыв от трамплина!'}}
   }else if(mode==='launch'){
     if(rampX!==null)rampX-=vel;
     vy=Math.min(8.5,vy+.18);alt+=vy;
-    const p=Math.min(1,alt/800),targetY=(gy-22)*(1-p)+(H*.48)*p;
+    const p=Math.min(1,alt/800),targetY=(gy-trOff)*(1-p)+(H*.48)*p;
     ty+=(targetY-ty)*.09;ang=-.36*Math.sin(p*Math.PI);
-    if(p>=1){mode='space';ty=H*.48;vy=0;ang=0;$('arrows').style.display='flex';$('prog-wrap').style.display='block';$('info').textContent='Космос • Облетайте метеориты стрелками ▲ ▼'}
+    if(p>=1){mode='space';ty=H*.48;vy=0;ang=0;$('arrows').style.display='flex';$('prog-wrap').style.display='block';$('info').textContent='Облетайте метеориты ▲ ▼'}
   }else if(bhMode>0){
     bhRot+=.08;
     if(bhMode===1){
@@ -163,64 +167,62 @@ function loop(){
     if(land==='none'){
       const ay=(mvDn-mvUp)*.95;
       vy=(vy+ay)*.86;ty+=vy;
-      if(ty<H*.12){ty=H*.12;vy=0}
+      if(ty<H*.14){ty=H*.14;vy=0}
       if(ty>H*.84){ty=H*.84;vy=0}
       ang=Math.max(-.32,Math.min(.32,vy*.022));
 
-      // Пока открыт вопрос о посадке, дистанция и новые метеориты на паузе
       if(!askPl){
         dist=Math.min(MAX_DIST,dist+(hitT>0?.03:.11));
         $('fill').style.width=(dist/MAX_DIST*100)+'%';
-        $('dist-txt').textContent=Math.floor(dist)+' / '+MAX_DIST+' св. лет';
+        $('dist-txt').textContent=Math.floor(dist)+'/'+MAX_DIST+' св.л.';
         const nxt=planets.find(p=>!p.done);
-        $('next-txt').textContent=nxt?('Цель: '+nxt.n+' ('+nxt.at+' св. лет)'):'Чёрная дыра!';
+        $('next-txt').textContent=nxt?nxt.n:'Чёрная дыра!';
 
         if(nxt&&dist>=nxt.at){
           nxt.done=1;buildMarks();obs=[];
           if(nxt.bh){
             bhMode=1;bhX=W+180;bhY=H*.48;bhScale=1;
             $('arrows').style.display='none';
-            $('info').textContent='Впереди Чёрная дыра! Вход в горизонт событий...';
+            $('info').textContent='Впереди Чёрная дыра!';
           }else{
             askPl=nxt;$('ask-d').textContent=nxt.n+' • '+nxt.d;$('ask-box').style.display='block';
-            $('info').textContent='Контрольная точка! Выберите действие';
+            $('info').textContent='Контрольная точка!';
           }
         }
 
-        // Умеренное нарастание сложности по мере прохождения дистанции (от 0 до 1)
-        const diff=dist/MAX_DIST;
-        const spawnChance=.018+diff*.024;
-        const maxObs=Math.floor(4+diff*4);
-        const obsSpeed=8.5+diff*6.5;
+        const diff=dist/MAX_DIST,wRatio=Math.min(1,W/1100);
+        const spawnChance=.018+diff*.022;
+        const maxObs=Math.floor(3+diff*4);
+        const obsSpeed=(6.5+diff*5)*Math.max(.55,wRatio);
 
         if(!askPl&&bhMode===0&&Math.random()<spawnChance&&obs.length<maxObs){
-          obs.push({x:W+60,y:H*(.14+Math.random()*.68),r:20+Math.random()*13,sp:obsSpeed+Math.random()*3.5,rot:0});
+          obs.push({x:W+160,y:H*(.16+Math.random()*.64),r:(24+Math.random()*12)*Math.max(.75,scMob),sp:obsSpeed+Math.random()*2.5,rot:0});
         }
         for(let i=obs.length-1;i>=0;i--){
           const o=obs[i];o.x-=o.sp;o.rot+=.04;
-          if(hitT===0&&Math.abs(o.x-tx)<95+o.r&&Math.abs(o.y-ty)<22+o.r){
+          if(hitT===0&&Math.abs(o.x-tx)<88*scMob+o.r&&Math.abs(o.y-ty)<20*scMob+o.r){
             hitT=65;obs.splice(i,1);hp=Math.max(0,hp-1);updateHearts();
-            if(hp<=0){dead=1;obs=[];$('arrows').style.display='none';$('pl-t').textContent='КОРАБЛЬ ПОВРЕЖДЁН';$('pl-d').textContent='Закончились сердечки! Пройдено: '+Math.floor(dist)+' св. лет';$('banner').style.display='block';$('info').textContent='Нажмите «Сброс» для нового полёта';break}
-            else $('info').textContent='Удар о метеорит! Осталось жизней: '+hp;
+            if(hp<=0){dead=1;obs=[];$('arrows').style.display='none';$('pl-t').textContent='КОРАБЛЬ ПОВРЕЖДЁН';$('pl-d').textContent='Пройдено: '+Math.floor(dist)+' св. лет';$('banner').style.display='block';$('info').textContent='Нажмите «Сброс»';break}
+            else $('info').textContent='Удар! Жизней: '+hp;
             continue;
           }
-          if(o.x<-60)obs.splice(i,1);
+          if(o.x<-80)obs.splice(i,1);
         }
       }
     }
     else if(land==='down'){
-      const dy=(gy-22)-ty;ty+=dy*.055;ang=Math.max(0,Math.min(.2,dy*.002));
+      const dy=(gy-trOff)-ty;ty+=dy*.055;ang=Math.max(0,Math.min(.2,dy*.002));
       if(Math.abs(dy)<1.5&&sf<=.02){
-        ty=gy-22;ang=0;vy=0;land='landed';
+        ty=gy-trOff;ang=0;vy=0;land='landed';
         if(hp<3){hp++;updateHearts()}
         $('pl-t').textContent=pl.n;$('pl-d').textContent=pl.d;$('banner').style.display='block';
-        $('up').style.display='inline-block';$('info').textContent='Посадка выполнена • Нажмите «Лететь дальше»';
+        $('up').style.display='inline-block';$('info').textContent='Посадка выполнена!';
       }
     }
-    else if(land==='landed'){ty=gy-22;ang=0}
+    else if(land==='landed'){ty=gy-trOff;ang=0}
     else if(land==='up'){
       const dy=H*.48-ty;vy=vy*.92+dy*.003;ty+=vy;ang=Math.max(-.18,Math.min(.04,vy*.03));
-      if(Math.abs(dy)<4&&Math.abs(vy)<.4){land='none';pl=null;vy=0;ang=0;$('arrows').style.display='flex';$('info').textContent='Космос • Облетайте метеориты стрелками ▲ ▼'}
+      if(Math.abs(dy)<4&&Math.abs(vy)<.4){land='none';pl=null;vy=0;ang=0;$('arrows').style.display='flex';$('info').textContent='Облетайте метеориты ▲ ▼'}
     }
   }
 
@@ -248,11 +250,22 @@ function loop(){
   }
 
   obs.forEach(o=>{
-    ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rot);
-    const og=ctx.createRadialGradient(-o.r*.3,-o.r*.3,2,0,0,o.r);og.addColorStop(0,'#fb923c');og.addColorStop(.5,'#9a3412');og.addColorStop(1,'#292524');
-    ctx.fillStyle=og;ctx.beginPath();ctx.arc(0,0,o.r,0,7);ctx.fill();
-    ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.arc(-o.r*.25,-o.r*.15,o.r*.25,0,7);ctx.arc(o.r*.3,o.r*.25,o.r*.2,0,7);ctx.fill();
-    ctx.restore();
+    if(o.x>W-10){
+      ctx.save();
+      ctx.fillStyle='rgba(239,68,68,.9)';ctx.beginPath();ctx.arc(W-22,o.y,15,0,7);ctx.fill();
+      ctx.fillStyle='#fff';ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',W-22,o.y+1);
+      ctx.restore();
+    }else{
+      ctx.save();ctx.translate(o.x,o.y);
+      const glow=ctx.createRadialGradient(0,0,o.r*.6,0,0,o.r*1.8);glow.addColorStop(0,'rgba(249,115,22,.55)');glow.addColorStop(1,'rgba(249,115,22,0)');
+      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,o.r*1.8,0,7);ctx.fill();
+      ctx.rotate(o.rot);
+      const og=ctx.createRadialGradient(-o.r*.3,-o.r*.3,2,0,0,o.r);og.addColorStop(0,'#fde047');og.addColorStop(.45,'#ea580c');og.addColorStop(1,'#431407');
+      ctx.fillStyle=og;ctx.beginPath();ctx.arc(0,0,o.r,0,7);ctx.fill();
+      ctx.strokeStyle='#fdba74';ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.arc(-o.r*.25,-o.r*.15,o.r*.25,0,7);ctx.arc(o.r*.3,o.r*.25,o.r*.2,0,7);ctx.fill();
+      ctx.restore();
+    }
   });
 
   const curGy=gy+alt;
@@ -263,11 +276,11 @@ function loop(){
     ctx.fillStyle='#64748b';for(let px=-(bg%260);px<W;px+=260){ctx.fillRect(px,curGy-75,4,75);ctx.fillRect(px-14,curGy-72,18,3)}
     const grd=ctx.createLinearGradient(0,curGy,0,curGy+250);grd.addColorStop(0,'#15803d');grd.addColorStop(1,'#052e16');ctx.fillStyle=grd;ctx.fillRect(0,curGy,W,H+300);
     ctx.fillStyle='#334155';ctx.fillRect(0,curGy,W,10);ctx.fillStyle='#64748b';for(let sx=-(bg%36);sx<W;sx+=36)ctx.fillRect(sx,curGy+2,16,6);ctx.fillStyle='#cbd5e1';ctx.fillRect(0,curGy-3,W,4);
-    if(rampX!==null){ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.moveTo(rampX-130,curGy);ctx.lineTo(rampX+130,curGy);ctx.lineTo(rampX+130,curGy-115);ctx.fill()}
+    if(rampX!==null){ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.moveTo(rampX-130*scMob,curGy);ctx.lineTo(rampX+130*scMob,curGy);ctx.lineTo(rampX+130*scMob,curGy-115*scMob);ctx.fill()}
   }
 
   if(mode==='space'&&land!=='none'&&pl){
-    const py=gy+Math.max(0,(gy-22-ty)*.65),atmG=ctx.createLinearGradient(0,py-110,0,py);atmG.addColorStop(0,'rgba(0,0,0,0)');atmG.addColorStop(1,pl.atm);ctx.fillStyle=atmG;ctx.fillRect(0,py-110,W,110);
+    const py=gy+Math.max(0,(gy-trOff-ty)*.65),atmG=ctx.createLinearGradient(0,py-110,0,py);atmG.addColorStop(0,'rgba(0,0,0,0)');atmG.addColorStop(1,pl.atm);ctx.fillStyle=atmG;ctx.fillRect(0,py-110,W,110);
     const surfG=ctx.createLinearGradient(0,py,0,H);surfG.addColorStop(0,pl.g1);surfG.addColorStop(1,pl.g2);ctx.fillStyle=surfG;ctx.fillRect(0,py,W,H-py+200);
     ctx.fillStyle=pl.cr;for(let cx=-(bg%200);cx<W+200;cx+=200){ctx.beginPath();ctx.ellipse(cx,py+32,42,11,0,0,7);ctx.fill()}
   }
@@ -280,4 +293,3 @@ loop();
 </script>
 </body>
 </html>
-
