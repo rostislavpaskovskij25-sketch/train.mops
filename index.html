@@ -88,96 +88,90 @@ const $=id=>document.getElementById(id),c=$('c'),ctx=c.getContext('2d');
 let W,H,scMob=1,spd=0,gas=0,brk=0,mvUp=0,mvDn=0,mode='ground',rampX=null,ty=0,vy=0,ang=0,bg=0,land='none',pl=null,sf=1,alt=0,dist=0,hitT=0,hp=3,dead=0,obs=[],coinsList=[];
 let bhMode=0,bhX=0,bhY=0,bhScale=1,bhRot=0,askPl=null,spawnCooldown=0,coinCooldown=0,passengers=0,groundDist=0,station=null,nextStDist=260;
 const MAX=2000000,MAX_DIST=500;
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Поезд с мопсом: 2 000 000 км/с</title>
-<style>
-  *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif;user-select:none;-webkit-touch-callout:none}
-  body{background:#03050a;color:#fff;overflow:hidden;touch-action:none}
-  #hud{position:fixed;top:10px;left:12px;background:rgba(10,15,28,.85);border:1px solid #38bdf8;padding:8px 14px;border-radius:12px;z-index:5}
-  #speed{font-size:clamp(16px,4vw,22px);font-weight:800;color:#38bdf8}
-  #stats{font-size:clamp(13px,3.3vw,16px);margin-top:2px;letter-spacing:1px}
-  #info{font-size:clamp(11px,2.8vw,12px);color:#cbd5e1;margin-top:2px;max-width:46vw}
-  #prog-wrap{position:fixed;top:10px;right:12px;width:min(360px,46vw);background:rgba(10,15,28,.88);border:1px solid #38bdf8;padding:8px 12px 12px;border-radius:12px;display:none;z-index:5}
-  #prog-lbl{font-size:clamp(10px,2.6vw,12px);color:#bae6fd;margin-bottom:6px;display:flex;justify-content:space-between;font-weight:700;gap:6px}
-  #bar{position:relative;height:8px;background:#1e293b;border-radius:4px}
-  #fill{height:100%;width:0%;background:linear-gradient(90deg,#0284c7,#38bdf8);border-radius:4px}
-  .mk{position:absolute;top:-5px;width:4px;height:18px;background:#fbbf24;border-radius:2px;transform:translateX(-50%)}
-  .mk.done{background:#10b981}
-  .mk.bh{background:#a855f7;width:6px}
-  #banner,#ask-box{position:fixed;top:22%;left:50%;transform:translateX(-50%);width:min(420px,88vw);background:rgba(10,15,28,.95);border:2px solid #38bdf8;padding:16px 22px;border-radius:16px;text-align:center;display:none;z-index:6;box-shadow:0 10px 35px rgba(0,0,0,.8)}
-  #pl-t,#ask-t{font-size:clamp(18px,4.5vw,22px);font-weight:800;color:#38bdf8;text-transform:uppercase}
-  #pl-d,#ask-d{font-size:clamp(12px,3.2vw,14px);color:#e2e8f0;margin-top:6px}
-  #ask-btns{display:flex;gap:14px;justify-content:center;margin-top:14px}
-  #btn-yes{background:linear-gradient(135deg,#10b981,#34d399);color:#022c22;padding:11px 28px}
-  #btn-no{background:rgba(255,255,255,.15);color:#fff;padding:11px 28px}
-  #shop-modal{position:fixed;inset:0;background:rgba(3,5,10,.92);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:12px;z-index:18}
-  #shop-card{width:min(480px,95vw);max-height:88vh;overflow-y:auto;background:#0f172a;border:2px solid #fbbf24;border-radius:20px;padding:16px}
-  #shop-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-  #shop-head h2{font-size:20px;color:#fbbf24}
-  .sh-sec{font-size:13px;font-weight:800;color:#38bdf8;margin:10px 0 6px;text-transform:uppercase}
-  .sh-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .sh-item{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
-  .sh-item.eq{border-color:#10b981;background:rgba(16,185,129,.12)}
-  .sh-nm{font-size:13px;font-weight:700}
-  .sh-btn{padding:8px;font-size:12px;border-radius:8px;background:#0284c7;color:#fff}
-  .sh-btn.buy{background:#f59e0b;color:#000}
-  .sh-btn.eq{background:#10b981;color:#022c22}
-  #win-screen{position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:20}
-  #win-txt{font-size:clamp(34px,8vw,68px);font-weight:900;color:#fff;letter-spacing:3px;text-align:center}
-  #win-coins{font-size:clamp(20px,5vw,32px);font-weight:800;color:#fbbf24}
-  #btns{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:7px;width:97vw;z-index:5}
-  button{border:none;border-radius:12px;padding:11px 15px;font-size:clamp(12px,3vw,14px);font-weight:700;cursor:pointer;transition:transform .1s}
-  button:active{transform:scale(.95)}
-  #gas{background:#0284c7;color:#fff}
-  #brk{background:#ef4444;color:#fff}
-  #board{background:linear-gradient(135deg,#10b981,#34d399);color:#022c22;display:none}
-  #ramp{background:#f59e0b;color:#000;display:none}
-  #up{background:linear-gradient(135deg,#10b981,#34d399);color:#022c22;display:none}
-  #shop-btn{background:#f59e0b;color:#000}
-  #rst,#win-rst,#shop-close{background:#334155;color:#fff}
-  #arrows{position:fixed;right:14px;bottom:76px;display:none;flex-direction:column;gap:12px;z-index:5}
-  .arr{width:62px;height:62px;border-radius:16px;background:rgba(15,23,42,.88);border:2px solid #38bdf8;color:#38bdf8;font-size:24px;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 4px 16px rgba(0,0,0,.5)}
-</style>
-</head>
-<body>
-<div id="hud"><div id="speed">0 км/с</div><div id="stats">❤️❤️❤️ • 🧑‍🚀 0/4 • 🪙 0</div><div id="info">Локация: Мегаполис • Зажмите «Газ»</div></div>
-<div id="prog-wrap">
-  <div id="prog-lbl"><span id="dist-txt">0/500 св.л.</span><span id="next-txt">Марс-IV</span></div>
-  <div id="bar"><div id="fill"></div></div>
-</div>
-<div id="banner"><div id="pl-t"></div><div id="pl-d"></div></div>
-<div id="ask-box">
-  <div id="ask-t">Хотите приземлиться?</div>
-  <div id="ask-d"></div>
-  <div id="ask-btns"><button id="btn-yes">Да</button><button id="btn-no">Нет</button></div>
-</div>
-<div id="shop-modal">
-  <div id="shop-card">
-    <div id="shop-head"><h2>🛒 МАГАЗИН (<span id="sh-coins">0</span> 🪙)</h2><button id="shop-close">✕</button></div>
-    <div id="shop-body"></div>
-  </div>
-</div>
-<div id="win-screen"><div id="win-txt">ТЫ ВЫЙГРАЛ</div><div id="win-coins"></div><button id="win-rst">↺ Играть снова</button></div>
-<div id="arrows"><button class="arr" id="b-up">▲</button><button class="arr" id="b-dn">▼</button></div>
-<div id="btns">
-  <button id="gas">🚀 ГАЗ</button>
-  <button id="brk">🛑 ТОРМОЗ</button>
-  <button id="board">🧑‍🚀 ВЗЯТЬ ЛЮДЕЙ</button>
-  <button id="ramp">📐 ТРАМПЛИН</button>
-  <button id="up">🚀 ЛЕТЕТЬ ДАЛЬШЕ</button>
-  <button id="shop-btn">🛒 Магазин</button>
-  <button id="rst">↺ Сброс</button>
-</div>
-<canvas id="c"></canvas>
-<script>
-const $=id=>document.getElementById(id),c=$('c'),ctx=c.getContext('2d');
-let W,H,scMob=1,spd=0,gas=0,brk=0,mvUp=0,mvDn=0,mode='ground',rampX=null,ty=0,vy=0,ang=0,bg=0,land='none',pl=null,sf=1,alt=0,dist=0,hitT=0,hp=3,dead=0,obs=[],coinsList=[];
-let bhMode=0,bhX=0,bhY=0,bhScale=1,bhRot=0,askPl=null,spawnCooldown=0,coinCooldown=0,passengers=0,groundDist=0,station=null,nextStDist=260;
-const MAX=2000000,MAX_DIST=500;
+const shopData={
+  trains:[
+    {id:'t0',n:'🚄 Сапсан',p:0,c1:'#fff',c2:'#94a3b8',str:'#0284c7'},
+    {id:'t1',n:'👑 Золотой Экспресс',p:30,c1:'#fef08a',c2:'#ca8a04',str:'#78350f'},
+    {id:'t2',n:'⚡ Неон Кибер',p:60,c1:'#38bdf8',c2:'#1e1b4b',str:'#f43f5e'},
+    {id:'t3',n:'🔥 Рубин Космо',p:100,c1:'#fca5a5',c2:'#991b1b',str:'#facc15'}
+  ],
+  dogs:[
+    {id:'d0',n:'🐶 Мопс',p:0,fur:'#d6b485',muz:'#29201a',ear:'#29201a'},
+    {id:'d1',n:'🐺 Хаски',p:25,fur:'#cbd5e1',muz:'#f8fafc',ear:'#334155'},
+    {id:'d2',n:'🦊 Корги',p:50,fur:'#fb923c',muz:'#fff7ed',ear:'#ea580c'},
+    {id:'d3',n:'🐕 Доберман',p:80,fur:'#292524',muz:'#b45309',ear:'#1c1917'}
+  ],
+  clothes:[
+    {id:'c0',n:'👕 Без одежды',p:0},
+    {id:'c1',n:'🧣 Красный шарф',p:15},
+    {id:'c2',n:'🎩 Цилиндр',p:35},
+    {id:'c3',n:'👑 Золотая корона',p:70}
+  ]
+};
+let coins=Number(localStorage.getItem('pug_coins')||0);
+let owned=JSON.parse(localStorage.getItem('pug_own')||'["t0","d0","c0"]');
+let eq=JSON.parse(localStorage.getItem('pug_eq')||'{"trains":"t0","dogs":"d0","clothes":"c0"}');
+
+function saveShop(){
+  localStorage.setItem('pug_coins',coins);
+  localStorage.setItem('pug_own',JSON.stringify(owned));
+  localStorage.setItem('pug_eq',JSON.stringify(eq));
+  updateStats();
+}
+function renderShop(){
+  $('sh-coins').textContent=coins;
+  const titles={trains:'Поезда',dogs:'Собаки',clothes:'Одежда для собаки'};
+  let html='';
+  for(const cat of ['trains','dogs','clothes']){
+    html+='<div class="sh-sec">'+titles[cat]+'</div><div class="sh-grid">';
+    for(const it of shopData[cat]){
+      const has=owned.includes(it.id),isEq=eq[cat]===it.id;
+      const btnCls=isEq?'sh-btn eq':(has?'sh-btn':'sh-btn buy');
+      const btnTxt=isEq?'✓ Надет':(has?'Выбрать':'Купить '+it.p+' 🪙');
+      html+='<div class="sh-item'+(isEq?' eq':'')+'"><div class="sh-nm">'+it.n+'</div><button class="'+btnCls+'" onclick="buyItem(\''+cat+'\',\''+it.id+'\','+it.p+')">'+btnTxt+'</button></div>';
+    }
+    html+='</div>';
+  }
+  $('shop-body').innerHTML=html;
+}
+window.buyItem=(cat,id,price)=>{
+  if(owned.includes(id)){eq[cat]=id;saveShop();renderShop()}
+  else if(coins>=price){coins-=price;owned.push(id);eq[cat]=id;saveShop();renderShop()}
+};
+$('shop-btn').onclick=()=>{if(spd===0&&!gas&&mode==='ground'){renderShop();$('shop-modal').style.display='flex'}};
+$('shop-close').onclick=()=>{$('shop-modal').style.display='none'};
+
+const stars=Array.from({length:180},()=>({x:Math.random()*2500,y:Math.random()*1400,s:Math.random()*2.2+.4,a:Math.random()*.7+.3,col:['#fff','#bae6fd','#fde68a','#ddd6fe'][Math.floor(Math.random()*4)]}));
+const bgPl=[{x:320,y:160,r:46,c1:'#fb923c',c2:'#431407',ring:1,v:.08},{x:980,y:280,r:75,c1:'#818cf8',c2:'#1e1b4b',ring:0,v:.05},{x:1650,y:140,r:34,c1:'#34d399',c2:'#022c22',ring:0,v:.11}];
+const galaxies=[{x:650,y:190,rx:70,ry:24,rot:-.4,c:'rgba(168,85,247,.25)',v:.03},{x:1950,y:410,rx:90,ry:30,rot:.3,c:'rgba(56,189,248,.22)',v:.025}];
+const comets=Array.from({length:3},(_,i)=>({x:800+i*700,y:80+i*140,len:110+i*30,v:1.4+i*.3}));
+const planets=[
+  {at:100,done:0,bh:0,n:'Планета Марс-IV',d:'Красная пустыня из оксида железа • +1 ❤️',g1:'#b45309',g2:'#451a03',atm:'rgba(234,88,12,.35)',cr:'#78350f'},
+  {at:200,done:0,bh:0,n:'Ледяная Европа-9',d:'Океан подо льдом толщиной 20 км • +1 ❤️',g1:'#38bdf8',g2:'#0c4a6e',atm:'rgba(56,189,248,.35)',cr:'#bae6fd'},
+  {at:300,done:0,bh:0,n:'Изумрудный Кеплер-22b',d:'Тропическая биосфера с чистым воздухом • +1 ❤️',g1:'#16a34a',g2:'#052e16',atm:'rgba(34,197,94,.35)',cr:'#14532d'},
+  {at:400,done:0,bh:0,n:'Золотой Титан',d:'Плотная атмосфера и метановые дюны • +1 ❤️',g1:'#eab308',g2:'#713f12',atm:'rgba(250,204,21,.3)',cr:'#a16207'},
+  {at:500,done:0,bh:1,n:'Чёрная дыра Стрелец-А*',d:'Финал галактики'}
+];
+const biomes=[
+  {name:'Мегаполис',sky1:'#0369a1',sky2:'#bae6fd',g1:'#15803d',g2:'#052e16',mCol:'#475569'},
+  {name:'Золотая пустыня',sky1:'#b45309',sky2:'#fef08a',g1:'#eab308',g2:'#a16207',mCol:'#d97706'},
+  {name:'Заснеженные горы',sky1:'#1e3a8a',sky2:'#e0f2fe',g1:'#f8fafc',g2:'#94a3b8',mCol:'#cbd5e1'},
+  {name:'Ночной космодром',sky1:'#020617',sky2:'#1e1b4b',g1:'#1e293b',g2:'#090d16',mCol:'#334155'}
+];
+const stNames=['Станция «Центральная»','Остановка «Оазис»','Станция «Ледник»','Остановка «Байконур»'];
+const city=Array.from({length:14},(_,i)=>({x:i*190,w:45+(i%3)*20,h:50+(i%4)*28}));
+const trees=Array.from({length:18},(_,i)=>({x:i*150,t:i%2}));
+const mnts=Array.from({length:9},(_,i)=>({x:i*320,h:115+(i%3)*45}));
+
+function updateStats(){
+  $('stats').textContent='❤️'.repeat(Math.max(0,hp))+'🖤'.repeat(Math.max(0,3-hp))+' • 🧑‍🚀 '+passengers+'/4 • 🪙 '+coins;
+}
+function buildMarks(){
+  document.querySelectorAll('.mk').forEach(e=>e.remove());
+  planets.forEach(p=>{const m=document.createElement('div');m.className='mk'+(p.done?' done':'')+(p.bh?' bh':'');m.style.left=(p.at/MAX_DIST*100)+'%';$('bar').appendChild(m)});
+}
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight;scMob=W<700?Math.max(.48,W/820):1}
+onresize=resize;resize();
 function bindHold(el,fn){
   el.onpointerdown=e=>{e.preventDefault();fn(1)};
   el.onpointerup=el.onpointerleave=el.onpointercancel=()=>fn(0);
@@ -413,12 +407,6 @@ function loop(){
   const k=spd/MAX,sky=ctx.createLinearGradient(0,0,0,H);
   sky.addColorStop(0,k>.7?'#050811':bm.sky1);sky.addColorStop(1,k>.85?'#1e293b':bm.sky2);
   ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-
-  if(spaceAlpha<1&&bIdx!==3){
-    ctx.save();ctx.globalAlpha=(1-spaceAlpha)*(1-k*.7)*.75;ctx.fillStyle='#fff';
-    clouds.forEach(cl=>{cl.x-=vel*.12+.3;if(cl.x<-160)cl.x=W+160;ctx.beginPath();ctx.arc(cl.x,cl.y+alt*.2,24*cl.s,0,7);ctx.arc(cl.x+22*cl.s,cl.y-6+alt*.2,28*cl.s,0,7);ctx.arc(cl.x+46*cl.s,cl.y+alt*.2,22*cl.s,0,7);ctx.fill()});
-    ctx.restore();
-  }
 
   if(spaceAlpha>0||bIdx===3){
     const sA=bIdx===3&&spaceAlpha===0?.5:spaceAlpha;
