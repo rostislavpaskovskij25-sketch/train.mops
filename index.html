@@ -8,59 +8,68 @@
   body{background:#03050a;color:#fff;overflow:hidden}
   #hud{position:fixed;top:14px;left:18px;background:rgba(10,15,28,.85);border:1px solid #38bdf8;padding:10px 16px;border-radius:12px;z-index:5}
   #speed{font-size:22px;font-weight:800;color:#38bdf8}
+  #hearts{font-size:18px;margin-top:4px;letter-spacing:2px}
   #info{font-size:12px;color:#cbd5e1;margin-top:3px}
-  #prog-wrap{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(440px,52vw);background:rgba(10,15,28,.88);border:1px solid #38bdf8;padding:10px 16px 14px;border-radius:12px;display:none;z-index:5}
+  #prog-wrap{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(440px,50vw);background:rgba(10,15,28,.88);border:1px solid #38bdf8;padding:10px 16px 14px;border-radius:12px;display:none;z-index:5}
   #prog-lbl{font-size:12px;color:#bae6fd;margin-bottom:8px;display:flex;justify-content:space-between;font-weight:700}
   #bar{position:relative;height:8px;background:#1e293b;border-radius:4px}
   #fill{height:100%;width:0%;background:linear-gradient(90deg,#0284c7,#38bdf8);border-radius:4px}
   .mk{position:absolute;top:-5px;width:4px;height:18px;background:#fbbf24;border-radius:2px;transform:translateX(-50%)}
   .mk.done{background:#10b981}
+  .mk.bh{background:#a855f7;width:6px}
   #banner{position:fixed;top:18%;left:50%;transform:translateX(-50%);background:rgba(10,15,28,.92);border:1px solid #38bdf8;padding:16px 28px;border-radius:16px;text-align:center;display:none;z-index:5}
   #pl-t{font-size:24px;font-weight:800;color:#38bdf8;text-transform:uppercase}
   #pl-d{font-size:14px;color:#e2e8f0;margin-top:6px}
+  #win-screen{position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:24px;z-index:20}
+  #win-txt{font-size:clamp(36px,7vw,68px);font-weight:900;color:#fff;letter-spacing:3px;text-align:center}
   #btns{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:12px;z-index:5}
   button{border:none;border-radius:12px;padding:14px 24px;font-size:15px;font-weight:700;cursor:pointer;transition:transform .1s}
   button:active{transform:scale(.95)}
   #gas{background:#0284c7;color:#fff}
   #ramp{background:#f59e0b;color:#000;display:none}
   #up{background:linear-gradient(135deg,#10b981,#34d399);color:#022c22;display:none}
-  #rst{background:#334155;color:#fff}
+  #rst,#win-rst{background:#334155;color:#fff}
   #arrows{position:fixed;right:22px;top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:16px;z-index:5}
   .arr{width:66px;height:66px;border-radius:16px;background:rgba(15,23,42,.88);border:2px solid #38bdf8;color:#38bdf8;font-size:26px;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 4px 16px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
-<div id="hud"><div id="speed">0 км/с</div><div id="info">Земля • Зажмите «Ускорение» или Пробел</div></div>
+<div id="hud"><div id="speed">0 км/с</div><div id="hearts">❤️❤️❤️</div><div id="info">Земля • Зажмите «Ускорение» или Пробел</div></div>
 <div id="prog-wrap">
-  <div id="prog-lbl"><span id="dist-txt">0 / 100 св. лет</span><span id="next-txt">Цель: Марс-IV</span></div>
+  <div id="prog-lbl"><span id="dist-txt">0 / 500 св. лет</span><span id="next-txt">Цель: Марс-IV</span></div>
   <div id="bar"><div id="fill"></div></div>
 </div>
 <div id="banner"><div id="pl-t"></div><div id="pl-d"></div></div>
+<div id="win-screen"><div id="win-txt">ТЫ ВЫЙГРАЛ</div><button id="win-rst">↺ Играть снова</button></div>
 <div id="arrows"><button class="arr" id="b-up">▲</button><button class="arr" id="b-dn">▼</button></div>
 <div id="btns"><button id="gas">🚀 УСКОРЕНИЕ</button><button id="ramp">📐 ТРАМПЛИН</button><button id="up">🚀 ЛЕТЕТЬ ДАЛЬШЕ</button><button id="rst">↺ Сброс</button></div>
 <canvas id="c"></canvas>
 <script>
 const $=id=>document.getElementById(id),c=$('c'),ctx=c.getContext('2d');
-let W,H,spd=0,gas=0,mvUp=0,mvDn=0,mode='ground',rampX=null,ty=0,vy=0,ang=0,bg=0,land='none',pl=null,sf=1,alt=0,dist=0,hitT=0,obs=[];
-const MAX=2000000,MAX_DIST=100;
+let W,H,spd=0,gas=0,mvUp=0,mvDn=0,mode='ground',rampX=null,tx=0,ty=0,vy=0,ang=0,bg=0,land='none',pl=null,sf=1,alt=0,dist=0,hitT=0,hp=3,dead=0,obs=[];
+let bhMode=0,bhX=0,bhY=0,bhScale=1,bhRot=0;
+const MAX=2000000,MAX_DIST=500;
 const stars=Array.from({length:200},()=>({x:Math.random()*2500,y:Math.random()*1400,s:Math.random()*2.2+.4,a:Math.random()*.7+.3,col:['#fff','#bae6fd','#fde68a','#ddd6fe'][Math.floor(Math.random()*4)]}));
 const bgPl=[{x:320,y:160,r:46,c1:'#fb923c',c2:'#431407',ring:1,v:.08},{x:980,y:280,r:75,c1:'#818cf8',c2:'#1e1b4b',ring:0,v:.05},{x:1650,y:140,r:34,c1:'#34d399',c2:'#022c22',ring:0,v:.11}];
 const galaxies=[{x:650,y:190,rx:70,ry:24,rot:-.4,c:'rgba(168,85,247,.25)',v:.03},{x:1950,y:410,rx:90,ry:30,rot:.3,c:'rgba(56,189,248,.22)',v:.025}];
 const comets=Array.from({length:3},(_,i)=>({x:800+i*700,y:80+i*140,len:110+i*30,v:1.4+i*.3}));
 const planets=[
-  {at:20,done:0,n:'Планета Марс-IV',d:'Красная пустыня из оксида железа • -60°C',g1:'#b45309',g2:'#451a03',atm:'rgba(234,88,12,.35)',cr:'#78350f'},
-  {at:40,done:0,n:'Ледяная Европа-9',d:'Океан подо льдом толщиной 20 км • -160°C',g1:'#38bdf8',g2:'#0c4a6e',atm:'rgba(56,189,248,.35)',cr:'#bae6fd'},
-  {at:60,done:0,n:'Изумрудный Кеплер-22b',d:'Тропическая биосфера • +24°C',g1:'#16a34a',g2:'#052e16',atm:'rgba(34,197,94,.35)',cr:'#14532d'},
-  {at:80,done:0,n:'Золотой Титан',d:'Плотная атмосфера и метановые дюны • -179°C',g1:'#eab308',g2:'#713f12',atm:'rgba(250,204,21,.3)',cr:'#a16207'},
-  {at:100,done:0,n:'Обсидиановая Проксима',d:'Финиш галактики! Вулканическая планета • +420°C',g1:'#7e22ce',g2:'#2e1065',atm:'rgba(168,85,247,.35)',cr:'#3b0764'}
+  {at:100,done:0,bh:0,n:'Планета Марс-IV',d:'Красная пустыня из оксида железа • +1 ❤️',g1:'#b45309',g2:'#451a03',atm:'rgba(234,88,12,.35)',cr:'#78350f'},
+  {at:200,done:0,bh:0,n:'Ледяная Европа-9',d:'Океан подо льдом толщиной 20 км • +1 ❤️',g1:'#38bdf8',g2:'#0c4a6e',atm:'rgba(56,189,248,.35)',cr:'#bae6fd'},
+  {at:300,done:0,bh:0,n:'Изумрудный Кеплер-22b',d:'Тропическая биосфера с чистым воздухом • +1 ❤️',g1:'#16a34a',g2:'#052e16',atm:'rgba(34,197,94,.35)',cr:'#14532d'},
+  {at:400,done:0,bh:0,n:'Золотой Титан',d:'Плотная атмосфера и метановые дюны • +1 ❤️',g1:'#eab308',g2:'#713f12',atm:'rgba(250,204,21,.3)',cr:'#a16207'},
+  {at:500,done:0,bh:1,n:'Чёрная дыра Стрелец-А*',d:'Финал галактики'}
 ];
 const clouds=Array.from({length:9},(_,i)=>({x:i*280,y:50+(i%4)*42,s:.7+(i%3)*.3}));
 const city=Array.from({length:14},(_,i)=>({x:i*190,w:45+(i%3)*20,h:50+(i%4)*28}));
 const trees=Array.from({length:18},(_,i)=>({x:i*150,t:i%2}));
 const mnts=Array.from({length:9},(_,i)=>({x:i*320,h:115+(i%3)*45}));
+function updateHearts(){
+  $('hearts').textContent='❤️'.repeat(Math.max(0,hp))+'🖤'.repeat(Math.max(0,3-hp));
+}
 function buildMarks(){
   document.querySelectorAll('.mk').forEach(e=>e.remove());
-  planets.forEach(p=>{const m=document.createElement('div');m.className='mk'+(p.done?' done':'');m.style.left=p.at+'%';$('bar').appendChild(m)});
+  planets.forEach(p=>{const m=document.createElement('div');m.className='mk'+(p.done?' done':'')+(p.bh?' bh':'');m.style.left=(p.at/MAX_DIST*100)+'%';$('bar').appendChild(m)});
 }
 function resize(){W=c.width=innerWidth;H=c.height=innerHeight}onresize=resize;resize();
 function bindHold(el,fn){el.onmousedown=el.ontouchstart=e=>{e.preventDefault();fn(1)};el.onmouseup=el.onmouseleave=el.ontouchend=()=>fn(0)}
@@ -69,18 +78,33 @@ onkeydown=e=>{if(e.code==='Space'||e.code==='ArrowRight')gas=1;if(e.code==='Arro
 onkeyup=e=>{if(e.code==='Space'||e.code==='ArrowRight')gas=0;if(e.code==='ArrowUp'||e.code==='KeyW')mvUp=0;if(e.code==='ArrowDown'||e.code==='KeyS')mvDn=0};
 
 function init(){
-  spd=0;gas=0;mvUp=0;mvDn=0;mode='ground';rampX=null;vy=0;ang=0;land='none';pl=null;sf=1;alt=0;dist=0;hitT=0;obs=[];
-  planets.forEach(p=>p.done=0);buildMarks();
-  ty=H*.78-22;$('gas').style.display='inline-block';$('ramp').style.display=$('up').style.display=$('arrows').style.display=$('banner').style.display=$('prog-wrap').style.display='none';
+  spd=0;gas=0;mvUp=0;mvDn=0;mode='ground';rampX=null;vy=0;ang=0;land='none';pl=null;sf=1;alt=0;dist=0;hitT=0;hp=3;dead=0;obs=[];
+  bhMode=0;bhScale=1;bhRot=0;
+  planets.forEach(p=>p.done=0);buildMarks();updateHearts();
+  ty=H*.78-22;$('gas').style.display='inline-block';$('ramp').style.display=$('up').style.display=$('arrows').style.display=$('banner').style.display=$('prog-wrap').style.display=$('win-screen').style.display='none';
   $('info').textContent='Земля • Зажмите «Ускорение» или Пробел';
 }
 init();
 $('ramp').onclick=()=>{if(mode==='ground'&&spd>=MAX){rampX=W+140;$('ramp').style.display='none';$('info').textContent='Выход на трамплин...'}};
 $('up').onclick=()=>{if(land==='landed'){land='up';vy=0;obs=[];$('up').style.display=$('banner').style.display='none';$('info').textContent='Взлёт с планеты обратно на трассу...'}};
-$('rst').onclick=init;
+$('rst').onclick=$('win-rst').onclick=init;
 
-function drawTrain(x,y,a,space,wheels){
-  ctx.save();ctx.translate(x,y);ctx.rotate(a);
+function drawBlackHole(x,y,rot){
+  ctx.save();ctx.translate(x,y);
+  const g=ctx.createRadialGradient(0,0,45,0,0,210);
+  g.addColorStop(0,'rgba(168,85,247,.9)');g.addColorStop(.4,'rgba(249,115,22,.55)');g.addColorStop(.75,'rgba(56,189,248,.2)');g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,210,0,7);ctx.fill();
+  ctx.save();ctx.rotate(rot);
+  ctx.strokeStyle='rgba(253,186,116,.75)';ctx.lineWidth=10;ctx.beginPath();ctx.ellipse(0,0,175,46,0,0,7);ctx.stroke();
+  ctx.strokeStyle='rgba(192,132,252,.85)';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(0,0,135,34,.25,0,7);ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(0,0,58,0,7);ctx.fill();
+  ctx.strokeStyle='#fde047';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.restore();
+}
+
+function drawTrain(x,y,a,space,wheels,sc){
+  ctx.save();ctx.translate(x,y);ctx.rotate(a);if(sc!==1)ctx.scale(sc,sc);
   if(hitT>0&&Math.floor(hitT/4)%2===0)ctx.globalAlpha=.45;
   if(spd>250000&&sf>.05){const al=Math.min(.55,spd/MAX*.55)*sf,g=ctx.createLinearGradient(-260,0,140,0);g.addColorStop(0,'rgba(56,189,248,0)');g.addColorStop(1,'rgba(125,211,252,'+al+')');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-260,-36);ctx.lineTo(140,-26);ctx.lineTo(140,20);ctx.lineTo(-260,28);ctx.fill()}
   const bgG=ctx.createLinearGradient(0,-30,0,14);bgG.addColorStop(0,'#fff');bgG.addColorStop(.6,'#e2e8f0');bgG.addColorStop(1,'#94a3b8');ctx.fillStyle=bgG;ctx.beginPath();ctx.moveTo(-120,12);ctx.lineTo(-120,-24);ctx.quadraticCurveTo(-120,-30,-105,-30);ctx.lineTo(80,-30);ctx.quadraticCurveTo(128,-30,142,8);ctx.quadraticCurveTo(144,12,132,12);ctx.fill();
@@ -95,15 +119,18 @@ function drawTrain(x,y,a,space,wheels){
   if(wheels){ctx.fillStyle='#1e293b';[-85,-55,65,95].forEach(cx=>{ctx.beginPath();ctx.arc(cx,15,7,0,7);ctx.fill();ctx.fillStyle='#64748b';ctx.beginPath();ctx.arc(cx,15,3,0,7);ctx.fill();ctx.fillStyle='#1e293b'})}
   ctx.restore();
 }
+
+
 function loop(){
   if(hitT>0)hitT--;
   if(gas&&mode==='ground')spd=Math.min(MAX,spd+Math.max(5500,spd*.035));
   if(mode==='ground'&&spd>=MAX&&rampX===null){$('ramp').style.display='inline-block';$('info').textContent='2 000 000 км/с! Установите трамплин'}
-  if(land==='down')sf=Math.max(0,sf-.018);else if(land==='landed')sf=0;else if(land==='up')sf=Math.min(1,sf+.012);else sf=1;
+  if(dead)sf=Math.max(0,sf-.02);
+  else if(land==='down')sf=Math.max(0,sf-.018);else if(land==='landed')sf=0;else if(land==='up')sf=Math.min(1,sf+.012);else sf=1;
 
   const shown=Math.floor(spd*sf);$('speed').textContent=shown.toLocaleString('ru-RU')+' км/с';
   const vel=shown===0?0:(4+Math.pow(shown/MAX,.45)*42);bg+=vel;
-  const tx=W*.28,gy=H*.78;
+  let tx=W*.28;const gy=H*.78;
 
   if(mode==='ground'){
     ty=gy-22;ang=0;alt=0;
@@ -114,7 +141,16 @@ function loop(){
     const p=Math.min(1,alt/800),targetY=(gy-22)*(1-p)+(H*.48)*p;
     ty+=(targetY-ty)*.09;ang=-.36*Math.sin(p*Math.PI);
     if(p>=1){mode='space';ty=H*.48;vy=0;ang=0;$('arrows').style.display='flex';$('prog-wrap').style.display='block';$('info').textContent='Космос • Облетайте метеориты стрелками ▲ ▼'}
-  }else{
+  }else if(bhMode>0){
+    // Затягивание в чёрную дыру и победа
+    bhRot+=.08;
+    if(bhMode===1){
+      bhX+=(W*.68-bhX)*.04;
+      tx+=(bhX-tx)*.045;ty+=(bhY-ty)*.045;
+      ang+=.16;bhScale=Math.max(0,bhScale-.014);
+      if(bhScale<=.02){bhMode=2;$('win-screen').style.display='flex'}
+    }
+  }else if(!dead){
     if(land==='none'){
       const ay=(mvDn-mvUp)*.95;
       vy=(vy+ay)*.86;ty+=vy;
@@ -122,22 +158,33 @@ function loop(){
       if(ty>H*.84){ty=H*.84;vy=0}
       ang=Math.max(-.32,Math.min(.32,vy*.022));
 
-      dist=Math.min(MAX_DIST,dist+(hitT>0?.02:.065));
+      dist=Math.min(MAX_DIST,dist+(hitT>0?.03:.11));
       $('fill').style.width=(dist/MAX_DIST*100)+'%';
       $('dist-txt').textContent=Math.floor(dist)+' / '+MAX_DIST+' св. лет';
       const nxt=planets.find(p=>!p.done);
-      $('next-txt').textContent=nxt?('Цель: '+nxt.n+' ('+nxt.at+' св. лет)'):'Все планеты открыты!';
+      $('next-txt').textContent=nxt?('Цель: '+nxt.n+' ('+nxt.at+' св. лет)'):'Чёрная дыра!';
 
       if(nxt&&dist>=nxt.at){
-        nxt.done=1;buildMarks();pl=nxt;land='down';obs=[];
+        nxt.done=1;buildMarks();obs=[];
         $('arrows').style.display='none';
-        $('info').textContent='Достигнута отметка! Посадка на '+pl.n+'...';
+        if(nxt.bh){
+          bhMode=1;bhX=W+180;bhY=H*.48;bhScale=1;
+          $('info').textContent='Впереди Чёрная дыра! Вход в горизонт событий...';
+        }else{
+          pl=nxt;land='down';
+          $('info').textContent='Достигнута отметка! Посадка на '+pl.n+'...';
+        }
       }
 
-      if(Math.random()<.022&&obs.length<5)obs.push({x:W+60,y:H*(.14+Math.random()*.68),r:20+Math.random()*14,sp:10+Math.random()*5,rot:0});
+      if(bhMode===0&&Math.random()<.024&&obs.length<6)obs.push({x:W+60,y:H*(.14+Math.random()*.68),r:20+Math.random()*14,sp:10+Math.random()*5,rot:0});
       for(let i=obs.length-1;i>=0;i--){
         const o=obs[i];o.x-=o.sp;o.rot+=.04;
-        if(hitT===0&&Math.abs(o.x-tx)<95+o.r&&Math.abs(o.y-ty)<22+o.r){hitT=65;obs.splice(i,1);$('info').textContent='Удар о метеорит! Замедление...';continue}
+        if(hitT===0&&Math.abs(o.x-tx)<95+o.r&&Math.abs(o.y-ty)<22+o.r){
+          hitT=65;obs.splice(i,1);hp=Math.max(0,hp-1);updateHearts();
+          if(hp<=0){dead=1;obs=[];$('arrows').style.display='none';$('pl-t').textContent='КОРАБЛЬ ПОВРЕЖДЁН';$('pl-d').textContent='Закончились сердечки! Пройдено: '+Math.floor(dist)+' св. лет';$('banner').style.display='block';$('info').textContent='Нажмите «Сброс» для нового полёта';break}
+          else $('info').textContent='Удар о метеорит! Осталось жизней: '+hp;
+          continue;
+        }
         if(o.x<-60)obs.splice(i,1);
       }
     }
@@ -145,9 +192,9 @@ function loop(){
       const dy=(gy-22)-ty;ty+=dy*.055;ang=Math.max(0,Math.min(.2,dy*.002));
       if(Math.abs(dy)<1.5&&sf<=.02){
         ty=gy-22;ang=0;vy=0;land='landed';
+        if(hp<3){hp++;updateHearts()}
         $('pl-t').textContent=pl.n;$('pl-d').textContent=pl.d;$('banner').style.display='block';
-        if(dist<MAX_DIST){$('up').style.display='inline-block';$('info').textContent='Посадка выполнена • Нажмите «Лететь дальше»'}
-        else{$('info').textContent='Поздравляем! Вы прошли всю галактику!'}
+        $('up').style.display='inline-block';$('info').textContent='Посадка выполнена • Нажмите «Лететь дальше»';
       }
     }
     else if(land==='landed'){ty=gy-22;ang=0}
@@ -205,10 +252,13 @@ function loop(){
     ctx.fillStyle=pl.cr;for(let cx=-(bg%200);cx<W+200;cx+=200){ctx.beginPath();ctx.ellipse(cx,py+32,42,11,0,0,7);ctx.fill()}
   }
 
-  drawTrain(tx,ty,ang,mode==='space'||alt>220,mode==='ground'||land!=='none');
+  if(bhMode===1)drawBlackHole(bhX,bhY,bhRot);
+  drawTrain(tx,ty,ang,mode==='space'||alt>220,mode==='ground'||land!=='none',bhScale);
   requestAnimationFrame(loop);
 }
 loop();
 </script>
 </body>
 </html>
+
+
