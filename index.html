@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Поезд с мопсом: 2 000 000 км/с</title>
-<script src="https://telegram.org"></script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif;user-select:none;-webkit-touch-callout:none}
   body{background:#03050a;color:#fff;overflow:hidden;touch-action:none}
@@ -19,18 +18,6 @@
   .mk{position:absolute;top:-5px;width:4px;height:18px;background:#fbbf24;border-radius:2px;transform:translateX(-50%)}
   .mk.done{background:#10b981}
   .mk.bh{background:#a855f7;width:6px}
-  #lb-screen{position:fixed;inset:0;background:rgba(3,5,10,.92);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:15}
-  #lb-card{width:min(440px,94vw);background:rgba(15,23,42,.95);border:2px solid #38bdf8;border-radius:20px;padding:18px 20px;box-shadow:0 12px 40px rgba(0,0,0,.85)}
-  #lb-title{font-size:clamp(20px,5vw,26px);font-weight:900;color:#38bdf8;text-align:center;margin-bottom:12px}
-  #name-row{display:flex;gap:8px;margin-bottom:12px}
-  #p-name{flex:1;background:#0f172a;border:1px solid #38bdf8;border-radius:10px;padding:9px 12px;color:#fff;font-size:14px;outline:none;user-select:text}
-  #lb-list{max-height:44vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
-  .lb-item{display:flex;justify-content:space-between;align-items:center;background:rgba(30,41,59,.75);padding:9px 12px;border-radius:10px;font-size:14px}
-  .lb-item.me{border:1px solid #fbbf24;background:rgba(251,191,36,.15)}
-  .lb-rank{font-weight:800;color:#38bdf8;width:28px}
-  .lb-nm{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .lb-sc{font-weight:800;color:#34d399;margin-left:8px}
-  #btn-play{width:100%;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;font-size:18px;padding:14px;box-shadow:0 4px 20px rgba(56,189,248,.45)}
   #banner,#ask-box{position:fixed;top:22%;left:50%;transform:translateX(-50%);width:min(420px,88vw);background:rgba(10,15,28,.95);border:2px solid #38bdf8;padding:16px 22px;border-radius:16px;text-align:center;display:none;z-index:6;box-shadow:0 10px 35px rgba(0,0,0,.8)}
   #pl-t,#ask-t{font-size:clamp(18px,4.5vw,22px);font-weight:800;color:#38bdf8;text-transform:uppercase}
   #pl-d,#ask-d{font-size:clamp(12px,3.2vw,14px);color:#e2e8f0;margin-top:6px}
@@ -53,14 +40,6 @@
 </style>
 </head>
 <body>
-<div id="lb-screen">
-  <div id="lb-card">
-    <div id="lb-title">🏆 ТАБЛИЦА ЛИДЕРОВ</div>
-    <div id="name-row"><input id="p-name" type="text" maxlength="18" placeholder="Ваше имя пилота"></div>
-    <div id="lb-list"></div>
-    <button id="btn-play">🚀 ИГРАТЬ</button>
-  </div>
-</div>
 <div id="hud"><div id="speed">0 км/с</div><div id="stats">❤️❤️❤️ • 🧑‍🚀 0/4</div><div id="info">Локация: Мегаполис • Зажмите «Газ»</div></div>
 <div id="prog-wrap">
   <div id="prog-lbl"><span id="dist-txt">0/500 св.л.</span><span id="next-txt">Марс-IV</span></div>
@@ -72,7 +51,7 @@
   <div id="ask-d"></div>
   <div id="ask-btns"><button id="btn-yes">Да</button><button id="btn-no">Нет</button></div>
 </div>
-<div id="win-screen"><div id="win-txt">ТЫ ВЫЙГРАЛ</div><button id="win-rst">🏆 К таблице лидеров</button></div>
+<div id="win-screen"><div id="win-txt">ТЫ ВЫЙГРАЛ</div><button id="win-rst">↺ Играть снова</button></div>
 <div id="arrows"><button class="arr" id="b-up">▲</button><button class="arr" id="b-dn">▼</button></div>
 <div id="btns">
   <button id="gas">🚀 ГАЗ</button>
@@ -80,156 +59,74 @@
   <button id="board">🧑‍🚀 ВЗЯТЬ ЛЮДЕЙ</button>
   <button id="ramp">📐 ТРАМПЛИН</button>
   <button id="up">🚀 ЛЕТЕТЬ ДАЛЬШЕ</button>
-  <button id="rst">🏆 Рейтинг</button>
+  <button id="rst">↺ Сброс</button>
 </div>
 <canvas id="c"></canvas>
 <script>
 const $=id=>document.getElementById(id),c=$('c'),ctx=c.getContext('2d');
 let W,H,scMob=1,spd=0,gas=0,brk=0,mvUp=0,mvDn=0,mode='ground',rampX=null,ty=0,vy=0,ang=0,bg=0,land='none',pl=null,sf=1,alt=0,dist=0,hitT=0,hp=3,dead=0,obs=[];
-let bhMode=0,bhX=0,bhY=0,bhScale=1,bhRot=0,askPl=null,spawnCooldown=0,passengers=0,groundDist=0,station=null,nextStDist=320,started=0;
+let bhMode=0,bhX=0,bhY=0,bhScale=1,bhRot=0,askPl=null,spawnCooldown=0,passengers=0,groundDist=0,station=null,nextStDist=320,started=1;
 const MAX=2000000,MAX_DIST=500;
-function drawPerson(x,y,col,suit){
-  ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(x-5,y-14,10,14,3);ctx.fill();
-  ctx.fillStyle='#fed7aa';ctx.beginPath();ctx.arc(x,y-19,5,0,7);ctx.fill();
-  if(suit){ctx.strokeStyle='#7dd3fc';ctx.lineWidth=1.5;ctx.fillStyle='rgba(125,211,252,.25)';ctx.beginPath();ctx.arc(x,y-19,7.5,0,7);ctx.fill();ctx.stroke()}
+function saveScore(){}
+const stars=Array.from({length:180},()=>({x:Math.random()*2500,y:Math.random()*1400,s:Math.random()*2.2+.4,a:Math.random()*.7+.3,col:['#fff','#bae6fd','#fde68a','#ddd6fe'][Math.floor(Math.random()*4)]}));
+const bgPl=[{x:320,y:160,r:46,c1:'#fb923c',c2:'#431407',ring:1,v:.08},{x:980,y:280,r:75,c1:'#818cf8',c2:'#1e1b4b',ring:0,v:.05},{x:1650,y:140,r:34,c1:'#34d399',c2:'#022c22',ring:0,v:.11}];
+const galaxies=[{x:650,y:190,rx:70,ry:24,rot:-.4,c:'rgba(168,85,247,.25)',v:.03},{x:1950,y:410,rx:90,ry:30,rot:.3,c:'rgba(56,189,248,.22)',v:.025}];
+const comets=Array.from({length:3},(_,i)=>({x:800+i*700,y:80+i*140,len:110+i*30,v:1.4+i*.3}));
+const planets=[
+  {at:100,done:0,bh:0,n:'Планета Марс-IV',d:'Красная пустыня из оксида железа • +1 ❤️',g1:'#b45309',g2:'#451a03',atm:'rgba(234,88,12,.35)',cr:'#78350f'},
+  {at:200,done:0,bh:0,n:'Ледяная Европа-9',d:'Океан подо льдом толщиной 20 км • +1 ❤️',g1:'#38bdf8',g2:'#0c4a6e',atm:'rgba(56,189,248,.35)',cr:'#bae6fd'},
+  {at:300,done:0,bh:0,n:'Изумрудный Кеплер-22b',d:'Тропическая биосфера с чистым воздухом • +1 ❤️',g1:'#16a34a',g2:'#052e16',atm:'rgba(34,197,94,.35)',cr:'#14532d'},
+  {at:400,done:0,bh:0,n:'Золотой Титан',d:'Плотная атмосфера и метановые дюны • +1 ❤️',g1:'#eab308',g2:'#713f12',atm:'rgba(250,204,21,.3)',cr:'#a16207'},
+  {at:500,done:0,bh:1,n:'Чёрная дыра Стрелец-А*',d:'Финал галактики'}
+];
+const biomes=[
+  {name:'Мегаполис',sky1:'#0369a1',sky2:'#bae6fd',g1:'#15803d',g2:'#052e16',mCol:'#475569'},
+  {name:'Золотая пустыня',sky1:'#b45309',sky2:'#fef08a',g1:'#eab308',g2:'#a16207',mCol:'#d97706'},
+  {name:'Заснеженные горы',sky1:'#1e3a8a',sky2:'#e0f2fe',g1:'#f8fafc',g2:'#94a3b8',mCol:'#cbd5e1'},
+  {name:'Ночной космодром',sky1:'#020617',sky2:'#1e1b4b',g1:'#1e293b',g2:'#090d16',mCol:'#334155'}
+];
+const stNames=['Станция «Центральная»','Остановка «Оазис»','Станция «Ледник»','Остановка «Байконур»'];
+const clouds=Array.from({length:9},(_,i)=>({x:i*280,y:50+(i%4)*42,s:.7+(i%3)*.3}));
+const city=Array.from({length:14},(_,i)=>({x:i*190,w:45+(i%3)*20,h:50+(i%4)*28}));
+const trees=Array.from({length:18},(_,i)=>({x:i*150,t:i%2}));
+const mnts=Array.from({length:9},(_,i)=>({x:i*320,h:115+(i%3)*45}));
+
+function updateStats(){
+  $('stats').textContent='❤️'.repeat(Math.max(0,hp))+'🖤'.repeat(Math.max(0,3-hp))+' • 🧑‍🚀 '+passengers+'/4';
 }
-function drawBlackHole(x,y,rot){
-  ctx.save();ctx.translate(x,y);ctx.scale(scMob,scMob);
-  const g=ctx.createRadialGradient(0,0,45,0,0,210);
-  g.addColorStop(0,'rgba(168,85,247,.9)');g.addColorStop(.4,'rgba(249,115,22,.55)');g.addColorStop(.75,'rgba(56,189,248,.2)');g.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,210,0,7);ctx.fill();
-  ctx.save();ctx.rotate(rot);
-  ctx.strokeStyle='rgba(253,186,116,.75)';ctx.lineWidth=10;ctx.beginPath();ctx.ellipse(0,0,175,46,0,0,7);ctx.stroke();
-  ctx.strokeStyle='rgba(192,132,252,.85)';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(0,0,135,34,.25,0,7);ctx.stroke();
-  ctx.restore();
-  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(0,0,58,0,7);ctx.fill();
-  ctx.strokeStyle='#fde047';ctx.lineWidth=2.5;ctx.stroke();
-  ctx.restore();
+function buildMarks(){
+  document.querySelectorAll('.mk').forEach(e=>e.remove());
+  planets.forEach(p=>{const m=document.createElement('div');m.className='mk'+(p.done?' done':'')+(p.bh?' bh':'');m.style.left=(p.at/MAX_DIST*100)+'%';$('bar').appendChild(m)});
 }
-function drawTrain(x,y,a,space,wheels,sc){
-  const s=sc*scMob;
-  ctx.save();ctx.translate(x,y);ctx.rotate(a);if(s!==1)ctx.scale(s,s);
-  if(hitT>0&&Math.floor(hitT/4)%2===0)ctx.globalAlpha=.45;
-  if(spd>250000&&sf>.05){const al=Math.min(.55,spd/MAX*.55)*sf,g=ctx.createLinearGradient(-260,0,140,0);g.addColorStop(0,'rgba(56,189,248,0)');g.addColorStop(1,'rgba(125,211,252,'+al+')');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-260,-36);ctx.lineTo(140,-26);ctx.lineTo(140,20);ctx.lineTo(-260,28);ctx.fill()}
-  const bgG=ctx.createLinearGradient(0,-30,0,14);bgG.addColorStop(0,'#fff');bgG.addColorStop(.6,'#e2e8f0');bgG.addColorStop(1,'#94a3b8');ctx.fillStyle=bgG;ctx.beginPath();ctx.moveTo(-120,12);ctx.lineTo(-120,-24);ctx.quadraticCurveTo(-120,-30,-105,-30);ctx.lineTo(80,-30);ctx.quadraticCurveTo(128,-30,142,8);ctx.quadraticCurveTo(144,12,132,12);ctx.fill();
-  ctx.fillStyle='#1e293b';ctx.fillRect(-118,6,250,6);ctx.fillStyle='#0284c7';ctx.fillRect(-120,-6,252,5);
-  const glG=ctx.createLinearGradient(55,-26,115,-6);glG.addColorStop(0,'#0f172a');glG.addColorStop(1,'#1e3a8a');ctx.fillStyle=glG;ctx.beginPath();ctx.moveTo(52,-25);ctx.lineTo(86,-25);ctx.quadraticCurveTo(114,-24,124,-6);ctx.lineTo(52,-6);ctx.fill();
-  ctx.fillStyle='#d6b485';ctx.beginPath();ctx.ellipse(78,-8,12,9,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(87,-17,9.5,0,7);ctx.fill();
-  ctx.fillStyle='#29201a';ctx.beginPath();ctx.ellipse(81,-23,4,6,-.4,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(93,-23,4,6,.4,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(90,-15,5.5,4.5,0,0,7);ctx.fill();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(86,-19,2.2,0,7);ctx.arc(93,-19,2.2,0,7);ctx.fill();ctx.fillStyle='#000';ctx.beginPath();ctx.arc(86.5,-19,1.2,0,7);ctx.arc(93.5,-19,1.2,0,7);ctx.fill();
-  if(space){ctx.strokeStyle='rgba(186,230,253,.8)';ctx.lineWidth=2;ctx.fillStyle='rgba(125,211,252,.22)';ctx.beginPath();ctx.arc(86,-16,15,0,7);ctx.fill();ctx.stroke()}
-  const pCols=['#38bdf8','#f43f5e','#facc15','#a855f7'];
-  for(let i=0;i<4;i++){
-    const wx=-100+i*30;ctx.fillStyle='#0f172a';ctx.fillRect(wx,-23,22,12);
-    if(i<passengers){
-      ctx.fillStyle=pCols[i];ctx.fillRect(wx+5,-16,12,5);
-      ctx.fillStyle='#fed7aa';ctx.beginPath();ctx.arc(wx+11,-18,4,0,7);ctx.fill();
-      if(space){ctx.strokeStyle='#7dd3fc';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(wx+11,-18,6,0,7);ctx.stroke()}
-    }
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight;scMob=W<700?Math.max(.48,W/820):1}
+onresize=resize;resize();
+function bindHold(el,fn){el.onmousedown=el.ontouchstart=e=>{e.preventDefault();fn(1)};el.onmouseup=el.onmouseleave=el.ontouchend=()=>fn(0)}
+bindHold($('gas'),v=>gas=v);bindHold($('brk'),v=>brk=v);bindHold($('b-up'),v=>mvUp=v);bindHold($('b-dn'),v=>mvDn=v);
+onkeydown=e=>{if(e.code==='Space'||e.code==='ArrowRight')gas=1;if(e.code==='ArrowLeft'||e.code==='KeyB')brk=1;if(e.code==='ArrowUp'||e.code==='KeyW')mvUp=1;if(e.code==='ArrowDown'||e.code==='KeyS')mvDn=1};
+onkeyup=e=>{if(e.code==='Space'||e.code==='ArrowRight')gas=0;if(e.code==='ArrowLeft'||e.code==='KeyB')brk=0;if(e.code==='ArrowUp'||e.code==='KeyW')mvUp=0;if(e.code==='ArrowDown'||e.code==='KeyS')mvDn=0};
+
+function init(){
+  spd=0;gas=0;brk=0;mvUp=0;mvDn=0;mode='ground';rampX=null;vy=0;ang=0;land='none';pl=null;sf=1;alt=0;dist=0;hitT=0;hp=3;dead=0;obs=[];
+  bhMode=0;bhScale=1;bhRot=0;askPl=null;spawnCooldown=0;passengers=0;groundDist=0;station=null;nextStDist=320;started=1;
+  planets.forEach(p=>p.done=0);buildMarks();updateStats();
+  ty=H*.78-22*scMob;$('gas').style.display=$('brk').style.display='inline-block';
+  $('board').style.display=$('ramp').style.display=$('up').style.display=$('arrows').style.display=$('banner').style.display=$('ask-box').style.display=$('prog-wrap').style.display=$('win-screen').style.display='none';
+  $('info').textContent='Локация: Мегаполис • Зажмите «Газ»';
+}
+init();
+$('board').onclick=()=>{
+  if(station&&station.ppl>0&&passengers<4){
+    const take=Math.min(4-passengers,station.ppl);
+    passengers+=take;station.ppl-=take;station.served=1;updateStats();
+    $('board').style.display='none';
+    $('info').textContent='Взяли пассажиров ('+passengers+'/4)! Разгоняйтесь до 2 000 000 км/с';
   }
-  ctx.fillStyle='#fef08a';ctx.beginPath();ctx.arc(136,3,3.5,0,7);ctx.fill();
-  if(wheels){ctx.fillStyle='#1e293b';[-85,-55,65,95].forEach(cx=>{ctx.beginPath();ctx.arc(cx,15,7,0,7);ctx.fill();ctx.fillStyle='#64748b';ctx.beginPath();ctx.arc(cx,15,3,0,7);ctx.fill();ctx.fillStyle='#1e293b'})}
-  ctx.restore();
-}
-
-function loop(){
-  if(hitT>0)hitT--;
-  if(spawnCooldown>0)spawnCooldown--;
-  let tx=W*(W<700?.18:.28);const gy=H*.78,trOff=22*scMob;
-  const autoStop=started&&mode==='ground'&&station&&!station.served&&station.ppl>0&&passengers<4&&rampX===null&&station.x>tx-10&&station.x<=tx+450;
-
-  if(started&&mode==='ground'){
-    if(autoStop){
-      const dSt=station.x-tx;
-      if(dSt<=4){
-        spd=0;
-      }else{
-        const targetSpd=Math.min(MAX,dSt*650);
-        spd=Math.min(spd,targetSpd);
-        spd=Math.max(0,spd-Math.max(55000,spd*.25));
-        if(dSt<26)spd=Math.min(spd,dSt*220);
-      }
-    }else{
-      if(gas)spd=Math.min(MAX,spd+Math.max(5500,spd*.035));
-      if(brk)spd=Math.max(0,spd-Math.max(12000,spd*.08));
-    }
-  }
-  if(started&&mode==='ground'&&spd>=MAX&&rampX===null){$('ramp').style.display='inline-block';$('info').textContent='2 000 000 км/с! Установите трамплин'}
-  if(dead)sf=Math.max(0,sf-.02);
-  else if(land==='down')sf=Math.max(0,sf-.018);else if(land==='landed')sf=0;else if(land==='up')sf=Math.min(1,sf+.012);else sf=1;
-
-  const shown=Math.floor(spd*sf);$('speed').textContent=shown.toLocaleString('ru-RU')+' км/с';
-  let vel=shown===0?0:(4+Math.pow(shown/MAX,.45)*42);bg+=vel;
-  const bIdx=Math.min(biomes.length-1,Math.floor(groundDist/1800)),bm=biomes[bIdx];
-
-  if(mode==='ground'){
-    ty=gy-trOff;ang=0;alt=0;groundDist+=vel*.15;
-    if(started&&!station&&groundDist>=nextStDist&&passengers<4&&rampX===null){
-      station={x:W+220,ppl:1+Math.floor(Math.random()*2),name:stNames[bIdx%stNames.length],served:0};
-      nextStDist=groundDist+2200;
-    }
-    if(station){
-      if(autoStop&&station.x-tx<=4){
-        station.x=tx;vel=0;spd=0;
-      }else{
-        if(autoStop&&station.x-vel<tx)vel=Math.max(0,station.x-tx);
-        station.x-=vel;
-      }
-      const near=Math.abs(station.x-tx)<=12;
-      if(!station.served&&station.ppl>0&&station.x>tx+12&&station.x<=tx+450&&spd>0)$('info').textContent='Торможение перед '+station.name+'...';
-      if(near&&station.ppl>0&&!station.served){spd=0;station.x=tx;$('board').style.display='inline-block';$('info').textContent=station.name+' • Нажмите «Взять людей» или «Газ»'}
-      else $('board').style.display='none';
-      if(station.x<-220){station=null;$('board').style.display='none'}
-    }else if(started&&spd<MAX&&!brk&&!gas){
-      $('info').textContent='Локация: '+bm.name+' • Пассажиров: '+passengers+'/4';
-    }
-    if(rampX!==null){rampX-=vel;if(rampX<=tx+95*scMob){mode='launch';vy=0;station=null;$('gas').style.display=$('brk').style.display=$('board').style.display='none';$('info').textContent='Отрыв от трамплина!'}}
-  }else if(mode==='launch'){
-    if(rampX!==null)rampX-=vel;
-    vy=Math.min(8.5,vy+.18);alt+=vy;
-    const p=Math.min(1,alt/800),targetY=(gy-trOff)*(1-p)+(H*.48)*p;
-    ty+=(targetY-ty)*.09;ang=-.36*Math.sin(p*Math.PI);
-    if(p>=1){mode='space';ty=H*.48;vy=0;ang=0;spawnCooldown=70;$('arrows').style.display='flex';$('prog-wrap').style.display='block';$('info').textContent='Облетайте метеориты ▲ ▼ (Пассажиров: '+passengers+')'}
-  }else if(bhMode>0){
-    bhRot+=.08;
-    if(bhMode===1){
-      bhX+=(W*.68-bhX)*.04;tx+=(bhX-tx)*.045;ty+=(bhY-ty)*.045;
-      ang+=.16;bhScale=Math.max(0,bhScale-.014);
-      if(bhScale<=.02){bhMode=2;saveScore(MAX_DIST);$('win-screen').style.display='flex'}
-    }
-  }else if(!dead){
-    if(land==='none'){
-      const ay=(mvDn-mvUp)*1.05;vy=(vy+ay)*.85;ty+=vy;
-      if(ty<H*.14){ty=H*.14;vy=0}if(ty>H*.84){ty=H*.84;vy=0}
-      ang=Math.max(-.32,Math.min(.32,vy*.022));
-      if(!askPl){
-        const bonus=1+passengers*.12;
-        dist=Math.min(MAX_DIST,dist+(hitT>0?.03:.11*bonus));
-        $('fill').style.width=(dist/MAX_DIST*100)+'%';$('dist-txt').textContent=Math.floor(dist)+'/'+MAX_DIST+' св.л.';
-        const nxt=planets.find(p=>!p.done);$('next-txt').textContent=nxt?nxt.n:'Чёрная дыра!';
-        if(nxt&&dist>=nxt.at){
-          nxt.done=1;buildMarks();obs=[];
-          if(nxt.bh){bhMode=1;bhX=W+180;bhY=H*.48;bhScale=1;$('arrows').style.display='none';$('info').textContent='Впереди Чёрная дыра!'}
-          else{askPl=nxt;$('ask-d').textContent=nxt.n+' • '+nxt.d;$('ask-box').style.display='block';$('info').textContent='Контрольная точка!'}
-        }
-        const diff=dist/MAX_DIST,isMob=W<700,maxObs=isMob?(diff>.5?2:1):Math.floor(3+diff*3);
-        const obsSpeed=(W-tx)/Math.max(95,155-diff*45);
-        if(!askPl&&bhMode===0&&spawnCooldown<=0&&obs.length<maxObs){
-          spawnCooldown=isMob?Math.floor(110-diff*30):Math.floor(65-diff*20);
-          obs.push({x:W-24,y:H*(.16+Math.random()*.64),r:(24+Math.random()*10)*Math.max(.75,scMob),sp:obsSpeed,rot:0,warn:isMob?75:45});
-        }
-        for(let i=obs.length-1;i>=0;i--){
-          const o=obs[i];if(o.warn>0){o.warn--;continue;}
-          o.x-=o.sp;o.rot+=.04;
-          if(hitT===0&&Math.abs(o.x-tx)<82*scMob+o.r&&Math.abs(o.y-ty)<18*scMob+o.r){
-            hitT=65;obs.splice(i,1);hp=Math.max(0,hp-1);updateStats();
-            if(hp<=0){dead=1;obs=[];saveScore(dist);$('arrows').style.display='none';$('pl-t').textContent='КОРАБЛЬ ПОВРЕЖДЁН';$('pl-d').textContent='Пройдено: '+Math.floor(dist)+' св. лет';$('banner').style.display='block';$('info').textContent='Нажмите «Рейтинг»';break}
-            else $('info').textContent='Удар! Жизней: '+hp;continue;
-          }
-          if(o.x<-80)obs.splice(i,1);
-        }
-      }
-    }
+};
+$('ramp').onclick=()=>{if(mode==='ground'&&spd>=MAX){rampX=W+140;$('ramp').style.display='none';$('info').textContent='Выход на трамплин...'}};
+$('btn-yes').onclick=()=>{if(askPl){pl=askPl;askPl=null;land='down';obs=[];$('ask-box').style.display=$('arrows').style.display='none';$('info').textContent='Посадка на '+pl.n+'...'}};
+$('btn-no').onclick=()=>{if(askPl){askPl=null;$('ask-box').style.display='none';$('info').textContent='Облетайте метеориты ▲ ▼'}};
+$('up').onclick=()=>{if(land==='landed'){land='up';vy=0;obs=[];spawnCooldown=60;$('up').style.display=$('banner').style.display='none';$('info').textContent='Взлёт с планеты...'}};
+$('rst').onclick=$('win-rst').onclick=init;
 function drawPerson(x,y,col,suit){
   ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(x-5,y-14,10,14,3);ctx.fill();
   ctx.fillStyle='#fed7aa';ctx.beginPath();ctx.arc(x,y-19,5,0,7);ctx.fill();
