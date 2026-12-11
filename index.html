@@ -173,11 +173,21 @@ function buildMarks(){
 function resize(){W=c.width=innerWidth;H=c.height=innerHeight;scMob=W<700?Math.max(.48,W/820):1}
 onresize=resize;resize();
 function bindHold(el,fn){
-  el.onpointerdown=e=>{e.preventDefault();fn(1)};
-  el.onpointerup=el.onpointerleave=el.onpointercancel=()=>fn(0);
+  const down=e=>{if(e.cancelable)e.preventDefault();fn(1)};
+  const up=()=>fn(0);
+  el.onmousedown=el.ontouchstart=down;
+  el.onmouseup=el.onmouseleave=el.ontouchend=el.ontouchcancel=up;
 }
-bindHold($('gas'),v=>{gas=v;if(v)$('shop-btn').style.display='none'});
-bindHold($('brk'),v=>brk=v);bindHold($('b-up'),v=>mvUp=v);bindHold($('b-dn'),v=>mvDn=v);
+bindHold($('gas'),v=>{
+  gas=v;
+  if(v){
+    $('shop-btn').style.display='none';
+    if(mode==='ground'&&spd===0)spd=6000;
+  }
+});
+bindHold($('brk'),v=>brk=v);
+bindHold($('b-up'),v=>mvUp=v);
+bindHold($('b-dn'),v=>mvDn=v);
 onkeydown=e=>{if(e.code==='Space'||e.code==='ArrowRight'){gas=1;$('shop-btn').style.display='none'}if(e.code==='ArrowLeft'||e.code==='KeyB')brk=1;if(e.code==='ArrowUp'||e.code==='KeyW')mvUp=1;if(e.code==='ArrowDown'||e.code==='KeyS')mvDn=1};
 onkeyup=e=>{if(e.code==='Space'||e.code==='ArrowRight')gas=0;if(e.code==='ArrowLeft'||e.code==='KeyB')brk=0;if(e.code==='ArrowUp'||e.code==='KeyW')mvUp=0;if(e.code==='ArrowDown'||e.code==='KeyS')mvDn=0};
 
