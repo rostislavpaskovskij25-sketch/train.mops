@@ -40,7 +40,7 @@
   #win-txt{font-size:clamp(34px,8vw,68px);font-weight:900;color:#fff;letter-spacing:3px;text-align:center}
   #win-coins{font-size:clamp(20px,5vw,32px);font-weight:800;color:#fbbf24}
   #btns{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:7px;width:97vw;z-index:5}
-  button{border:none;border-radius:12px;padding:10px 14px;font-size:clamp(12px,3vw,14px);font-weight:700;cursor:pointer;transition:transform .1s}
+  button{border:none;border-radius:12px;padding:11px 15px;font-size:clamp(12px,3vw,14px);font-weight:700;cursor:pointer;transition:transform .1s}
   button:active{transform:scale(.95)}
   #gas{background:#0284c7;color:#fff}
   #brk{background:#ef4444;color:#fff}
@@ -86,7 +86,7 @@
 <script>
 const $=id=>document.getElementById(id),c=$('c'),ctx=c.getContext('2d');
 let W,H,scMob=1,spd=0,gas=0,brk=0,mvUp=0,mvDn=0,mode='ground',rampX=null,ty=0,vy=0,ang=0,bg=0,land='none',pl=null,sf=1,alt=0,dist=0,hitT=0,hp=3,dead=0,obs=[],coinsList=[];
-let bhMode=0,bhX=0,bhY=0,bhScale=1,bhRot=0,askPl=null,spawnCooldown=0,coinCooldown=0,passengers=0,groundDist=0,station=null,nextStDist=320,started=1;
+let bhMode=0,bhX=0,bhY=0,bhScale=1,bhRot=0,askPl=null,spawnCooldown=0,coinCooldown=0,passengers=0,groundDist=0,station=null,nextStDist=260;
 const MAX=2000000,MAX_DIST=500;
 const shopData={
   trains:[
@@ -137,9 +137,8 @@ function renderShop(){
 window.buyItem=(cat,id,price)=>{
   if(owned.includes(id)){eq[cat]=id;saveShop();renderShop()}
   else if(coins>=price){coins-=price;owned.push(id);eq[cat]=id;saveShop();renderShop()}
-  else alert('Недостаточно монет! Нужно '+price+' 🪙');
 };
-$('shop-btn').onclick=()=>{renderShop();$('shop-modal').style.display='flex'};
+$('shop-btn').onclick=()=>{if(spd===0&&mode==='ground'){renderShop();$('shop-modal').style.display='flex'}};
 $('shop-close').onclick=()=>{$('shop-modal').style.display='none'};
 
 const stars=Array.from({length:180},()=>({x:Math.random()*2500,y:Math.random()*1400,s:Math.random()*2.2+.4,a:Math.random()*.7+.3,col:['#fff','#bae6fd','#fde68a','#ddd6fe'][Math.floor(Math.random()*4)]}));
@@ -174,26 +173,31 @@ function buildMarks(){
 }
 function resize(){W=c.width=innerWidth;H=c.height=innerHeight;scMob=W<700?Math.max(.48,W/820):1}
 onresize=resize;resize();
-function bindHold(el,fn){el.onmousedown=el.ontouchstart=e=>{e.preventDefault();fn(1)};el.onmouseup=el.onmouseleave=el.ontouchend=()=>fn(0)}
+
+function bindHold(el,fn){
+  el.onpointerdown=e=>{e.preventDefault();fn(1)};
+  el.onpointerup=el.onpointerleave=el.onpointercancel=()=>fn(0);
+}
 bindHold($('gas'),v=>gas=v);bindHold($('brk'),v=>brk=v);bindHold($('b-up'),v=>mvUp=v);bindHold($('b-dn'),v=>mvDn=v);
 onkeydown=e=>{if(e.code==='Space'||e.code==='ArrowRight')gas=1;if(e.code==='ArrowLeft'||e.code==='KeyB')brk=1;if(e.code==='ArrowUp'||e.code==='KeyW')mvUp=1;if(e.code==='ArrowDown'||e.code==='KeyS')mvDn=1};
 onkeyup=e=>{if(e.code==='Space'||e.code==='ArrowRight')gas=0;if(e.code==='ArrowLeft'||e.code==='KeyB')brk=0;if(e.code==='ArrowUp'||e.code==='KeyW')mvUp=0;if(e.code==='ArrowDown'||e.code==='KeyS')mvDn=0};
 
 function init(){
   spd=0;gas=0;brk=0;mvUp=0;mvDn=0;mode='ground';rampX=null;vy=0;ang=0;land='none';pl=null;sf=1;alt=0;dist=0;hitT=0;hp=3;dead=0;obs=[];coinsList=[];
-  bhMode=0;bhScale=1;bhRot=0;askPl=null;spawnCooldown=0;coinCooldown=0;passengers=0;groundDist=0;station=null;nextStDist=320;started=1;
+  bhMode=0;bhScale=1;bhRot=0;askPl=null;spawnCooldown=0;coinCooldown=0;passengers=0;groundDist=0;station=null;nextStDist=260;
   planets.forEach(p=>p.done=0);buildMarks();updateStats();
-  ty=H*.78-22*scMob;$('gas').style.display=$('brk').style.display='inline-block';
+  ty=H*.78-22*scMob;$('gas').style.display=$('brk').style.display=$('shop-btn').style.display='inline-block';
   $('board').style.display=$('ramp').style.display=$('up').style.display=$('arrows').style.display=$('banner').style.display=$('ask-box').style.display=$('prog-wrap').style.display=$('win-screen').style.display='none';
   $('info').textContent='Локация: Мегаполис • Зажмите «Газ»';
 }
 init();
+
 $('board').onclick=()=>{
   if(station&&station.ppl>0&&passengers<4){
     const take=Math.min(4-passengers,station.ppl);
     passengers+=take;station.ppl-=take;station.served=1;updateStats();
     $('board').style.display='none';
-    $('info').textContent='Взяли пассажиров ('+passengers+'/4)! Разгоняйтесь до 2 000 000 км/с';
+    $('info').textContent='Пассажиры в поезде ('+passengers+'/4)! Нажмите «Газ»';
   }
 };
 $('ramp').onclick=()=>{if(mode==='ground'&&spd>=MAX){rampX=W+140;$('ramp').style.display='none';$('info').textContent='Выход на трамплин...'}};
@@ -271,24 +275,26 @@ function loop(){
   if(spawnCooldown>0)spawnCooldown--;
   if(coinCooldown>0)coinCooldown--;
   let tx=W*(W<700?.18:.28);const gy=H*.78,trOff=22*scMob;
-  const autoStop=started&&mode==='ground'&&station&&!station.served&&station.ppl>0&&passengers<4&&rampX===null&&station.x>tx-10&&station.x<=tx+450;
 
-  if(started&&mode==='ground'){
+  // Скрываем кнопку «Магазин», когда поезд едет или летит
+  $('shop-btn').style.display=(mode==='ground'&&spd===0&&!dead)?'inline-block':'none';
+
+  const autoStop=mode==='ground'&&station&&!station.served&&station.ppl>0&&passengers<4&&rampX===null&&station.x>tx-15&&station.x<=tx+480;
+
+  if(mode==='ground'){
     if(autoStop){
       const dSt=station.x-tx;
-      if(dSt<=4){spd=0}
+      if(dSt<=5){spd=0;station.x=tx}
       else{
-        const targetSpd=Math.min(MAX,dSt*650);
-        spd=Math.min(spd,targetSpd);
-        spd=Math.max(0,spd-Math.max(55000,spd*.25));
-        if(dSt<26)spd=Math.min(spd,dSt*220);
+        spd=Math.min(spd,Math.max(3000,dSt*550));
+        spd=Math.max(0,spd-Math.max(60000,spd*.28));
       }
     }else{
       if(gas)spd=Math.min(MAX,spd+Math.max(5500,spd*.035));
       if(brk)spd=Math.max(0,spd-Math.max(12000,spd*.08));
     }
   }
-  if(started&&mode==='ground'&&spd>=MAX&&rampX===null){$('ramp').style.display='inline-block';$('info').textContent='2 000 000 км/с! Установите трамплин'}
+  if(mode==='ground'&&spd>=MAX&&rampX===null){$('ramp').style.display='inline-block';$('info').textContent='2 000 000 км/с! Установите трамплин'}
   if(dead)sf=Math.max(0,sf-.02);
   else if(land==='down')sf=Math.max(0,sf-.018);else if(land==='landed')sf=0;else if(land==='up')sf=Math.min(1,sf+.012);else sf=1;
 
@@ -298,7 +304,7 @@ function loop(){
 
   if(mode==='ground'){
     ty=gy-trOff;ang=0;alt=0;groundDist+=vel*.15;
-    if(started&&vel>0&&coinCooldown<=0&&coinsList.length<4){
+    if(vel>0&&coinCooldown<=0&&coinsList.length<4){
       coinCooldown=55;coinsList.push({x:W+60,y:gy-24*scMob,g:1,ph:0});
     }
     for(let i=coinsList.length-1;i>=0;i--){
@@ -307,22 +313,25 @@ function loop(){
       if(Math.abs(cn.x-tx)<95*scMob){coins++;saveShop();coinsList.splice(i,1);continue}
       if(cn.x<-40)coinsList.splice(i,1);
     }
-    if(started&&!station&&groundDist>=nextStDist&&passengers<4&&rampX===null){
+    if(!station&&groundDist>=nextStDist&&passengers<4&&rampX===null){
       station={x:W+220,ppl:1+Math.floor(Math.random()*2),name:stNames[bIdx%stNames.length],served:0};
-      nextStDist=groundDist+2200;
+      nextStDist=groundDist+2000;
     }
     if(station){
-      if(autoStop&&station.x-tx<=4){station.x=tx;vel=0;spd=0}
+      if(autoStop&&station.x-tx<=5){station.x=tx;vel=0;spd=0}
       else{if(autoStop&&station.x-vel<tx)vel=Math.max(0,station.x-tx);station.x-=vel}
-      const near=Math.abs(station.x-tx)<=12;
-      if(!station.served&&station.ppl>0&&station.x>tx+12&&station.x<=tx+450&&spd>0)$('info').textContent='Торможение перед '+station.name+'...';
-      if(near&&station.ppl>0&&!station.served){spd=0;station.x=tx;$('board').style.display='inline-block';$('info').textContent=station.name+' • Нажмите «Взять людей» или «Газ»'}
-      else $('board').style.display='none';
+      const near=Math.abs(station.x-tx)<=16;
+      if(!station.served&&station.ppl>0&&station.x>tx+16&&station.x<=tx+480&&spd>0)$('info').textContent='Торможение перед '+station.name+'...';
+      if(near&&station.ppl>0&&!station.served){
+        spd=0;station.x=tx;
+        $('board').style.display='inline-block';
+        $('info').textContent=station.name+' • Нажмите «Взять людей»';
+      }else $('board').style.display='none';
       if(station.x<-220){station=null;$('board').style.display='none'}
-    }else if(started&&spd<MAX&&!brk&&!gas){
+    }else if(spd<MAX&&!brk&&!gas){
       $('info').textContent='Локация: '+bm.name+' • Монет: '+coins;
     }
-    if(rampX!==null){rampX-=vel;if(rampX<=tx+95*scMob){mode='launch';vy=0;station=null;coinsList=[];$('gas').style.display=$('brk').style.display=$('board').style.display='none';$('info').textContent='Отрыв от трамплина!'}}
+    if(rampX!==null){rampX-=vel;if(rampX<=tx+95*scMob){mode='launch';vy=0;station=null;coinsList=[];$('gas').style.display=$('brk').style.display=$('board').style.display=$('shop-btn').style.display='none';$('info').textContent='Отрыв от трамплина!'}}
   }else if(mode==='launch'){
     if(rampX!==null)rampX-=vel;
     vy=Math.min(8.5,vy+.18);alt+=vy;
